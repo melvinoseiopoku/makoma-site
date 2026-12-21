@@ -57,7 +57,7 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=legal-20261120" />
+<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
 <script type="importmap">
 {
   "imports": {
@@ -165,6 +165,7 @@
     </span>
   </a>
   <nav class="nav-links" id="navLinks">
+    <a href="#pilot" class="nav-pilot">The pilot</a>
     <a href="#what-it-does">What it does</a>
     <a href="#symbols">The symbols</a>
     <a href="/customize">Customize</a>
@@ -218,7 +219,9 @@
   <div class="pre-inner">
     <div class="pre-top">
       <p class="pre-eyebrow">M’AKOMA Founder Pilot</p>
-      <h1 class="pre-h1" id="landingTitle">Pilot bracelets<br/><em>sold out.</em></h1>
+      <!-- 2026-12-21 (Melvin: the old two-line "Pilot bracelets sold out." didn't catch the eye): one
+           word-sized statement in the brand gold, with a slow gleam like light crossing the gold symbols. -->
+      <h1 class="pre-h1 pre-h1--sold" id="landingTitle"><span class="sr-only">Pilot bracelets </span><span class="pre-sold">Sold out.</span></h1>
     </div>
     <i class="pre-gap pre-gap--a" aria-hidden="true"></i>
     <i class="pre-gap pre-gap--b" aria-hidden="true"></i>
@@ -275,7 +278,170 @@
   })();
 </script>
 
+<!-- ============ THE PILOT, BY HAND — the real bracelets (Melvin 2026-12-21) ============
+     Real footage and photos, never renders.
+     The film behind the heading: Melvin's own close-up (Sony C0729, 2026-10-07) of the black pilot
+     bracelet in his hand, its beads breathing, then flashing blue, red and green. 9.5 s, looped on a
+     crossfade so the seam never shows; a square cut for portrait screens, the 16:9 original for wide ones
+     (picked by the script after this section, like the landing film). Fetched only near the screen.
+     Under it the photos play as a story, one at a time (tap the right side for the next, the left for the
+     one before, hold to pause; wide screens also list them as chapters): the sunset on the wrist (his pick,
+     2026-12-21), then three moments from the 2026-11-12 unboxing shoot. Each photo's own colours glow
+     softly around it (amb-*.webp: 40x50 blurred copies, so the glow costs no filter work).
+     Every crop keeps the named gift boxes out of frame: customer names never go on the site. -->
+<section class="hm" id="pilot" aria-labelledby="hmTitle">
+  <div class="hm-head">
+    <p class="eyebrow hm-eyebrow">The pilot</p>
+    <h2 class="hm-title" id="hmTitle">Knotted by hand.<br/><span class="gold-ink">Every single one.</span></h2>
+  </div>
+  <div class="hm-film" aria-hidden="true">
+    <video class="hm-film-v" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture disableremoteplayback
+           data-tall-src="assets/video/pilot-hand-square.mp4?v=1" data-tall-poster="assets/img/handmade/hand-square-poster.webp" data-tall-still="assets/img/handmade/hand-square-still.webp"
+           data-wide-src="assets/video/pilot-hand-wide.mp4?v=1" data-wide-poster="assets/img/handmade/hand-wide-poster.webp" data-wide-still="assets/img/handmade/hand-wide-still.webp"></video>
+  </div>
+  <div class="hm-story" id="hmStory">
+    <div class="hm-frame">
+      <div class="hm-amb" aria-hidden="true">
+        <i class="is-on" style="background-image:url(assets/img/handmade/amb-sunset.webp)"></i>
+        <i style="background-image:url(assets/img/handmade/amb-colours.webp)"></i>
+        <i style="background-image:url(assets/img/handmade/amb-box.webp)"></i>
+        <i style="background-image:url(assets/img/handmade/amb-lit.webp)"></i>
+      </div>
+      <div class="hm-stage" role="group" aria-roledescription="carousel" aria-label="The pilot, in photos">
+        <div class="hm-bars" aria-hidden="true"><i class="is-on"><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+        <figure class="hm-slide is-on" data-dur="6.5" aria-roledescription="slide" aria-label="1 of 4: Golden hour">
+          <picture>
+            <source type="image/avif" srcset="assets/img/handmade/s-sunset-600.avif 600w, assets/img/handmade/s-sunset-1000.avif 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)" />
+            <img src="assets/img/handmade/s-sunset-600.webp" srcset="assets/img/handmade/s-sunset-600.webp 600w, assets/img/handmade/s-sunset-1000.webp 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)"
+                 width="1000" height="1250" loading="lazy" decoding="async" alt="A black pilot bracelet with gold symbols on a wrist, held out over still water at sunset" />
+          </picture>
+          <figcaption>Golden hour</figcaption>
+        </figure>
+        <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="2 of 4: In colour" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="assets/img/handmade/s-colours-600.avif 600w, assets/img/handmade/s-colours-1000.avif 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)" />
+            <img src="assets/img/handmade/s-colours-600.webp" srcset="assets/img/handmade/s-colours-600.webp 600w, assets/img/handmade/s-colours-1000.webp 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)"
+                 width="1000" height="1250" loading="lazy" decoding="async" alt="Blue, pink and mint pilot bracelets on a wooden table" />
+          </picture>
+          <figcaption>In colour</figcaption>
+        </figure>
+        <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="3 of 4: Packed by hand" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="assets/img/handmade/s-box-600.avif 600w, assets/img/handmade/s-box-1000.avif 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)" />
+            <img src="assets/img/handmade/s-box-600.webp" srcset="assets/img/handmade/s-box-600.webp 600w, assets/img/handmade/s-box-1000.webp 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)"
+                 width="1000" height="1250" loading="lazy" decoding="async" alt="A pilot bracelet in its open gift box. The lid reads: One bead. One person. One meaning." />
+          </picture>
+          <figcaption>Packed by hand</figcaption>
+        </figure>
+        <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="4 of 4: Lit from inside" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="assets/img/handmade/s-lit-600.avif 600w, assets/img/handmade/s-lit-1000.avif 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)" />
+            <img src="assets/img/handmade/s-lit-600.webp" srcset="assets/img/handmade/s-lit-600.webp 600w, assets/img/handmade/s-lit-1000.webp 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)"
+                 width="1000" height="1250" loading="lazy" decoding="async" alt="A blue pilot bracelet held in two hands, its beads glowing" />
+          </picture>
+          <figcaption>Lit from inside</figcaption>
+        </figure>
+        <button type="button" class="hm-nav hm-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <button type="button" class="hm-nav hm-next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      </div>
+    </div>
+    <ol class="hm-chapters">
+      <li><button type="button" class="is-on" aria-current="true"><span>01</span>Golden hour<i><b></b></i></button></li>
+      <li><button type="button"><span>02</span>In colour<i><b></b></i></button></li>
+      <li><button type="button"><span>03</span>Packed by hand<i><b></b></i></button></li>
+      <li><button type="button"><span>04</span>Lit from inside<i><b></b></i></button></li>
+    </ol>
+  </div>
+</section>
 
+
+
+<script>
+  /* The pilot film: the cut that fits this screen's shape, fetched near the screen, playing only while
+     seen, and never under reduced motion (then its lit still stands in). Started through playFilm(). */
+  (function () {
+    var v = document.querySelector(".hm-film-v"); if (!v) return;
+    var d = v.dataset, kind = window.matchMedia && window.matchMedia("(min-aspect-ratio: 1/1)").matches ? "wide" : "tall";
+    v.setAttribute("data-still", d[kind + "Still"]);
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { v.poster = d[kind + "Still"]; return; }
+    v.poster = d[kind + "Poster"];
+    var loaded = false;
+    function load() { if (!loaded) { loaded = true; v.src = d[kind + "Src"]; } }
+    if (!("IntersectionObserver" in window)) { load(); playFilm(v); return; }
+    new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { load(); playFilm(v); } else if (loaded) v.pause();
+    }, { rootMargin: "300px 0px" }).observe(v);
+  })();
+
+  /* The pilot story: one photo at a time, like a story. Each photo's slow zoom is the clock: when it
+     ends, the next photo comes in; the bars (phones) and the chapter lines (wide screens) fill on the
+     same timing and pause with it. Runs only while at least half of it is on screen. Right side or
+     swipe left = next, left side or swipe right = back, hold = pause. Reduced motion: no zoom, so no
+     clock; the photos change only when asked. */
+  (function () {
+    var root = document.getElementById("hmStory"); if (!root) return;
+    var stage = root.querySelector(".hm-stage"),
+        slides = [].slice.call(root.querySelectorAll(".hm-slide")),
+        bars = [].slice.call(root.querySelectorAll(".hm-bars i")),
+        chaps = [].slice.call(root.querySelectorAll(".hm-chapters button")),
+        ambs = [].slice.call(root.querySelectorAll(".hm-amb i")),
+        n = slides.length, cur = 0, seen = false, holding = false, skip = false, timer = 0;
+    function setDur() { root.style.setProperty("--hm-dur", (+slides[cur].getAttribute("data-dur") || 5) + "s"); }
+    function restart(el) { el.classList.remove("is-on"); void el.offsetWidth; el.classList.add("is-on"); }
+    function paint() {
+      bars.forEach(function (b, k) { b.classList.toggle("is-done", k < cur); if (k !== cur) b.classList.remove("is-on"); });
+      chaps.forEach(function (c, k) { if (k !== cur) { c.classList.remove("is-on"); c.removeAttribute("aria-current"); } });
+      ambs.forEach(function (a, k) { a.classList.toggle("is-on", k === cur); });
+      restart(bars[cur]); restart(chaps[cur]); chaps[cur].setAttribute("aria-current", "true");
+    }
+    function go(i) {
+      i = (i + n) % n;
+      var out = slides[cur], inn = slides[i];
+      if (out !== inn) {
+        var img = out.querySelector("img");             // hold the outgoing photo where its zoom has got to
+        img.style.transform = getComputedStyle(img).transform;
+        out.classList.remove("is-on"); out.setAttribute("aria-hidden", "true");
+        setTimeout(function () { if (!out.classList.contains("is-on")) img.style.transform = ""; }, 900);
+      }
+      cur = i; setDur();
+      inn.querySelector("img").style.transform = "";
+      inn.removeAttribute("aria-hidden");
+      restart(inn); paint();
+    }
+    function state() { root.classList.toggle("is-paused", !seen || holding); }
+    slides.forEach(function (s) {
+      s.querySelector("img").addEventListener("animationend", function () { if (s === slides[cur]) go(cur + 1); });
+    });
+    chaps.forEach(function (c, k) { c.addEventListener("click", function () { go(k); }); });
+    root.querySelector(".hm-prev").addEventListener("click", function () { if (skip) { skip = false; return; } go(cur - 1); });
+    root.querySelector(".hm-next").addEventListener("click", function () { if (skip) { skip = false; return; } go(cur + 1); });
+    stage.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { go(cur + 1); e.preventDefault(); } else if (e.key === "ArrowLeft") { go(cur - 1); e.preventDefault(); }
+    });
+    var x0 = 0, y0 = 0, t0 = 0, down = false;
+    stage.addEventListener("pointerdown", function (e) {
+      down = true; skip = false; x0 = e.clientX; y0 = e.clientY; t0 = Date.now();
+      clearTimeout(timer); timer = setTimeout(function () { holding = true; state(); }, 220);
+    });
+    function up(e, cancel) {
+      if (!down) return; down = false; clearTimeout(timer);
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (holding) { holding = false; state(); skip = true; }
+      if (!cancel && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { skip = true; go(cur + (dx < 0 ? 1 : -1)); }
+    }
+    stage.addEventListener("pointerup", function (e) { up(e, false); });
+    stage.addEventListener("pointercancel", function (e) { up(e, true); });
+    stage.addEventListener("contextmenu", function (e) { if (holding) e.preventDefault(); });
+    setDur(); state();
+    if (!("IntersectionObserver" in window)) { seen = true; state(); return; }
+    var warm = new IntersectionObserver(function (es) {   // fetch every photo once the story is near, so none fades in blank
+      if (!es[0].isIntersecting) return;
+      warm.disconnect(); slides.forEach(function (s) { s.querySelector("img").loading = "eager"; });
+    }, { rootMargin: "400px 0px" });
+    warm.observe(stage);
+    new IntersectionObserver(function (es) { seen = es[0].intersectionRatio >= 0.5; state(); }, { threshold: [0, 0.5, 1] }).observe(stage);
+  })();
+</script>
 
 <!-- ============ WHAT IT DOES — the feature flight (Melvin 2026-10-13) ============
      The icon from /preorder, between the landing's doors and the 3D bracelet: it races through the

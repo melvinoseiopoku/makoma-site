@@ -48,7 +48,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(.*)\\.(jpg|jpeg|png|gif|svg|webp|ico|glb|woff|woff2|ttf)",
+      "source": "/(.*)\\.(jpg|jpeg|png|gif|svg|webp|avif|ico|glb|woff|woff2|ttf)",
       "headers": [
         {
           "key": "Cache-Control",

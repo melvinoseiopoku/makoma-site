@@ -3037,3 +3037,104 @@ video.film-off{ opacity:0; }
 .policy :is(p, li, td, dd) a:not(.btn){ text-decoration:underline; text-decoration-thickness:1px; }
 /* light mode: the fact labels on the cream panel were 4.3:1 at 7 pt; 5.0:1 now */
 :root[data-theme="light"] .fact span{ color:#635c4a; }
+
+/* ---- 2026-12-21 The pilot, by hand: the REAL bracelets (footage and photos, never renders) ---------- */
+.hm{ position:relative; overflow:hidden; background:var(--black); padding:clamp(64px,10vh,110px) 0 clamp(64px,11vh,120px); text-align:center; }
+.hm-head{ position:relative; z-index:2; padding:0 24px; }
+.hm-eyebrow{ display:block; margin-bottom:18px; }
+.hm-title{ font-size:clamp(2.2rem,5vw,3.6rem); margin:0; }
+
+/* the film: frameless, starting under the heading's foot and dissolving into the page on every side */
+.hm-film{ position:relative; z-index:1; margin:calc(-1 * clamp(36px,7vw,72px)) auto 0; aspect-ratio:1/1; max-height:min(84svh,680px); pointer-events:none; }
+.hm-film-v{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 58%;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 34%, #000 74%, transparent 100%);
+          mask-image:linear-gradient(180deg, transparent 0, #000 34%, #000 74%, transparent 100%); }
+.hm-film-v::-webkit-media-controls, .hm-film-v::-webkit-media-controls-start-playback-button{ display:none !important; -webkit-appearance:none; }
+@media (min-aspect-ratio:1/1){
+  .hm-film{ aspect-ratio:16/9; max-height:76svh; max-width:1680px; }
+  .hm-film-v{ -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 30%, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+              -webkit-mask-composite:source-in;
+                      mask-image:linear-gradient(180deg, transparent 0, #000 30%, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+                      mask-composite:intersect; }
+}
+
+/* the story: one photo at a time, its own colours glowing around it */
+.hm-story{ position:relative; z-index:2; max-width:460px; margin:clamp(0px,1vh,16px) auto 0; padding:0 16px; }
+.hm-frame{ position:relative; }
+/* the glow hugs the photo's own shape (two soft linear fades crossed), like light spilling off a screen */
+.hm-amb{ position:absolute; z-index:0; left:50%; top:50%; width:160%; height:135%; transform:translate(-50%,-50%); pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 30%, #000 70%, transparent 100%), linear-gradient(180deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+  -webkit-mask-composite:source-in;
+          mask-image:linear-gradient(90deg, transparent 0, #000 30%, #000 70%, transparent 100%), linear-gradient(180deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+          mask-composite:intersect; }
+.hm-amb i{ position:absolute; inset:0; background-size:100% 100%; background-repeat:no-repeat; opacity:0; transition:opacity 1.4s var(--ease); }
+.hm-amb i.is-on{ opacity:.72; }
+:root[data-theme="light"] .hm-amb i.is-on{ opacity:.42; }
+.hm-stage{ position:relative; z-index:1; aspect-ratio:4/5; overflow:hidden; border-radius:24px; background:#111114; isolation:isolate;
+  box-shadow:0 40px 90px -42px rgba(0,0,0,.75); touch-action:pan-y; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.hm-slide{ position:absolute; inset:0; margin:0; opacity:0; transition:opacity .9s var(--ease); }
+.hm-slide.is-on{ opacity:1; z-index:1; }
+.hm-slide picture, .hm-slide img{ display:block; width:100%; height:100%; }
+.hm-slide img{ object-fit:cover; transform-origin:50% 60%; pointer-events:none; -webkit-user-drag:none; }
+.hm-slide.is-on img{ animation:hmKen var(--hm-dur,5s) linear forwards; }
+@keyframes hmKen{ from{ transform:scale(1); } to{ transform:scale(1.08); } }
+.hm-slide figcaption{ position:absolute; left:0; right:0; bottom:0; padding:56px 18px 16px; text-align:left; pointer-events:none;
+  font-family:var(--mono); font-size:.62rem; font-weight:500; letter-spacing:.18em; text-transform:uppercase; color:#f4efe4;
+  background:linear-gradient(180deg, rgba(6,6,7,0), rgba(6,6,7,.6)); }
+.hm-bars{ position:absolute; z-index:3; top:12px; left:14px; right:14px; display:flex; gap:5px; pointer-events:none; }
+.hm-bars i{ flex:1 1 0; height:2px; overflow:hidden; border-radius:2px; background:rgba(255,255,255,.32); }
+.hm-bars b{ display:block; height:100%; background:#fff; transform:scaleX(0); transform-origin:0 50%; }
+.hm-bars i.is-done b{ transform:scaleX(1); }
+.hm-bars i.is-on b{ animation:hmFill var(--hm-dur,5s) linear forwards; }
+@keyframes hmFill{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+.hm-story.is-paused .hm-slide img, .hm-story.is-paused .hm-bars b, .hm-story.is-paused .hm-chapters b{ animation-play-state:paused; }
+/* the tap zones: the left third goes back, the rest goes on (as in a story); arrows only on hover */
+.hm-nav{ position:absolute; z-index:2; top:0; bottom:0; left:0; width:34%; display:flex; align-items:center; justify-content:flex-start;
+  padding:0 0 0 14px; border:0; background:none; color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.hm-next{ left:auto; right:0; width:66%; justify-content:flex-end; padding:0 14px 0 0; }
+.hm-nav svg{ width:36px; height:36px; padding:8px; border-radius:50%; background:rgba(6,6,7,.42); fill:none; stroke:currentColor;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:0; transition:opacity .25s var(--ease); }
+@media (hover:hover){ .hm-stage:hover .hm-nav svg{ opacity:.92; } }
+.hm-nav:focus-visible{ outline:none; }
+.hm-nav:focus-visible svg{ opacity:1; box-shadow:0 0 0 2px var(--gold); }
+.hm-chapters{ display:none; }
+/* wide screens: the photo on the left, the four moments listed as chapters on the right */
+@media (min-width:900px){
+  .hm{ padding-bottom:clamp(80px,13vh,150px); }
+  .hm-story{ display:grid; grid-template-columns:minmax(0,440px) minmax(0,360px); justify-content:center; align-items:center;
+    gap:clamp(48px,7vw,112px); max-width:1100px; margin-top:clamp(4px,2vh,32px); padding:0 40px; text-align:left; }
+  .hm-bars, .hm-slide figcaption{ display:none; }
+  .hm-chapters{ display:block; margin:0; padding:0; list-style:none; }
+  .hm-chapters li{ margin:0; }
+  .hm-chapters button{ display:grid; grid-template-columns:46px 1fr; align-items:baseline; width:100%; padding:22px 0 0; text-align:left;
+    font-family:var(--serif); font-size:clamp(1.4rem,2.1vw,1.9rem); font-weight:500; letter-spacing:-.01em; line-height:1.1;
+    color:var(--ink-mute); transition:color .4s var(--ease); }
+  .hm-chapters button span{ font-family:var(--mono); font-size:.68rem; font-weight:500; letter-spacing:.16em; color:var(--gold); }
+  .hm-chapters button i{ grid-column:1 / -1; display:block; height:1px; margin-top:22px; overflow:hidden; background:color-mix(in srgb, var(--ink) 14%, transparent); }
+  .hm-chapters button b{ display:block; height:100%; background:var(--gold); transform:scaleX(0); transform-origin:0 50%; }
+  .hm-chapters button.is-on, .hm-chapters button:hover{ color:var(--ink); }
+  .hm-chapters button.is-on b{ animation:hmFill var(--hm-dur,5s) linear forwards; }
+}
+@media (prefers-reduced-motion:reduce){
+  .hm-slide, .hm-amb i{ transition:none; }
+  .hm-slide.is-on img, .hm-bars i.is-on b, .hm-chapters button.is-on b{ animation:none; }
+  .hm-bars i.is-on b, .hm-chapters button.is-on b{ transform:scaleX(1); }
+}
+
+/* ---- 2026-12-21 the landing headline: one gold statement with a slow gleam (Melvin: the old two-line
+   "Pilot bracelets sold out." didn't catch the eye). Literal colours: the landing is dark in both themes. */
+.pre-h1--sold{ text-shadow:none; }
+.pre-sold{ display:block; padding:0 .04em .08em; font-weight:620; font-size:clamp(4.3rem,23vw,9.4rem); line-height:.95; letter-spacing:-.038em;
+  color:#F2B544; -webkit-text-fill-color:transparent;
+  /* two layers, both cut to the letters: the gleam (a narrow light band that crosses now and then) over
+     the brand gold, a shade lighter at the top and deeper at the foot, like polished metal */
+  background:linear-gradient(105deg, rgba(255,243,201,0) 0%, rgba(255,243,201,0) 41%, rgba(255,246,214,.96) 50%, rgba(255,243,201,0) 59%, rgba(255,243,201,0) 100%) 100% 0 / 320% 100% no-repeat,
+             linear-gradient(180deg, #FFD47E 0%, #F2B544 46%, #D99A2C 100%);
+  -webkit-background-clip:text; background-clip:text;
+  animation:preGleam 7s var(--ease) 1.2s infinite; }
+@keyframes preGleam{ 0%{ background-position:100% 0, 0 0; } 26%, 100%{ background-position:0 0, 0 0; } }
+.pre--landing .pre-eyebrow{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:clamp(8px,1.6vh,14px); }
+.pre--landing .pre-eyebrow::before, .pre--landing .pre-eyebrow::after{ content:""; flex:0 0 26px; height:1px; background:rgba(242,181,68,.72); }
+@media (prefers-reduced-motion:reduce){ .pre-sold{ animation:none; } }
+/* the menu's "The pilot" link: in the phone menu and on wide bars; the 821–1199 px bar has no room for a sixth link */
+@media (min-width:821px) and (max-width:1199px){ .nav-links a.nav-pilot{ display:none; } }
