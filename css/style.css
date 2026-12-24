@@ -3121,20 +3121,5 @@ video.film-off{ opacity:0; }
   .hm-bars i.is-on b, .hm-chapters button.is-on b{ transform:scaleX(1); }
 }
 
-/* ---- 2026-12-21 the landing headline: one gold statement with a slow gleam (Melvin: the old two-line
-   "Pilot bracelets sold out." didn't catch the eye). Literal colours: the landing is dark in both themes. */
-.pre-h1--sold{ text-shadow:none; }
-.pre-sold{ display:block; padding:0 .04em .08em; font-weight:620; font-size:clamp(4.3rem,23vw,9.4rem); line-height:.95; letter-spacing:-.038em;
-  color:#F2B544; -webkit-text-fill-color:transparent;
-  /* two layers, both cut to the letters: the gleam (a narrow light band that crosses now and then) over
-     the brand gold, a shade lighter at the top and deeper at the foot, like polished metal */
-  background:linear-gradient(105deg, rgba(255,243,201,0) 0%, rgba(255,243,201,0) 41%, rgba(255,246,214,.96) 50%, rgba(255,243,201,0) 59%, rgba(255,243,201,0) 100%) 100% 0 / 320% 100% no-repeat,
-             linear-gradient(180deg, #FFD47E 0%, #F2B544 46%, #D99A2C 100%);
-  -webkit-background-clip:text; background-clip:text;
-  animation:preGleam 7s var(--ease) 1.2s infinite; }
-@keyframes preGleam{ 0%{ background-position:100% 0, 0 0; } 26%, 100%{ background-position:0 0, 0 0; } }
-.pre--landing .pre-eyebrow{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:clamp(8px,1.6vh,14px); }
-.pre--landing .pre-eyebrow::before, .pre--landing .pre-eyebrow::after{ content:""; flex:0 0 26px; height:1px; background:rgba(242,181,68,.72); }
-@media (prefers-reduced-motion:reduce){ .pre-sold{ animation:none; } }
 /* the menu's "The pilot" link: in the phone menu and on wide bars; the 821–1199 px bar has no room for a sixth link */
 @media (min-width:821px) and (max-width:1199px){ .nav-links a.nav-pilot{ display:none; } }
