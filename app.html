@@ -28,7 +28,8 @@
 <link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 <style>
   /* 2026-12-03 (Melvin: minimal, then "too plain"): Get M'AKOMA like a store page - the app
-     icon, two store buttons, and four of the app's own screens (2026-12-25: the 1.2 look). */
+     icon, two store buttons, and four of the app's own screens (2026-12-25: the 1.2 look, two
+     in light mode and two in dark). */
   .app-page .policy-wrap{ max-width:920px; }
   .app-hero{ max-width:440px; margin:0 auto; text-align:center; }
   .app-icon{ display:block; width:96px; height:96px; margin:6px auto 20px; border-radius:22.5%;
@@ -46,6 +47,7 @@
   .app-shots img{ flex:0 0 auto; width:min(60vw, 250px); height:auto; scroll-snap-align:start;
     border-radius:12.5% / 5.75%; border:1px solid var(--line-soft); background:#f4efe4;
     box-shadow:0 26px 60px -30px rgba(0,0,0,.55); }
+  .app-shots .is-dark{ background:#0f0d0b; border-color:rgba(242,181,68,.26); }   /* an edge, or a dark screen melts into the dark page */
   @media (max-width:520px){ .app-shots{ margin:40px -20px -36px; padding:8px 20px 64px; scroll-padding:0 20px; } }
   @media (min-width:900px){
     .app-shots{ justify-content:center; overflow:visible; margin:56px 0 0; padding:0 0 64px; }
@@ -103,12 +105,12 @@
   </div>
 </div>
 
-<!-- Four screens of app 1.2 (the living silk, each person's own light) with its demo people, 660 x 1434. -->
+<!-- Four screens of app 1.2 (the living silk, each person's own light) with its demo people, light and dark in turn, 660 x 1434. -->
 <div class="app-shots">
-  <img src="assets/img/app/screen-1-beads.webp?v=12-20261225" width="660" height="1434" alt="Your bracelet in the M&rsquo;AKOMA app" />
-  <img src="assets/img/app/screen-2-person.webp?v=12-20261225" width="660" height="1434" alt="Efua&rsquo;s bead: send a Pulse or a message" />
-  <img src="assets/img/app/screen-3-chats.webp?v=12-20261225" width="660" height="1434" alt="Your chats" />
-  <img src="assets/img/app/screen-4-family.webp?v=12-20261225" width="660" height="1434" alt="A family group chat" />
+  <img src="assets/img/app/screen-1-beads.webp?v=12-20261225b" width="660" height="1434" alt="Your bracelet in the M&rsquo;AKOMA app" />
+  <img class="is-dark" src="assets/img/app/screen-2-person.webp?v=12-20261225b" width="660" height="1434" alt="Efua&rsquo;s bead in dark mode: send a Pulse or a message" />
+  <img src="assets/img/app/screen-3-chats.webp?v=12-20261225b" width="660" height="1434" alt="Your chats" />
+  <img class="is-dark" src="assets/img/app/screen-4-family.webp?v=12-20261225b" width="660" height="1434" alt="A family group chat in dark mode" />
 </div>
 
 <div class="app-qr">

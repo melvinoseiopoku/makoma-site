@@ -152,12 +152,24 @@ function afterPageSettles(fn) {
   else { window.addEventListener("load", go, { once: true }); setTimeout(go, 2500); }   // one stalled image must not hold the 3D back (review)
 }
 
-// /customize is the designer as a real, linkable page. Vercel rewrites it onto this same
-// the-piece.html (vercel.json), so "being on /customize" and "the designer is open" are one state —
-// one implementation, two entry points. ?customize=1 is the local-dev fallback (python's
-// http.server has no rewrites).
-const wantsCustomize = /\/customize\/?$/.test(location.pathname)
-  || new URLSearchParams(location.search).has("customize");
+// /customize is a page of its own (customize.html, 2026-12-25): this stage and the designer's controls, with
+// nothing under or behind them. It used to be the old homepage with the designer laid over it, and a visitor
+// who scrolled while the bracelet was loading was left on that old page. So here the designer never closes,
+// nothing cancels it, and the address never changes; the × is a link out.
+const designerPage = !!(section && section.classList.contains("hero3d--designer"));
+const MODEL = "assets/models/bracelet_pilot.glb";
+let modelEarly = null;   // /customize only: the model already on its way (see the start below)
+// ?customize=1 opens the designer on arrival over any other page that carries this hero.
+const wantsCustomize = designerPage || new URLSearchParams(location.search).has("customize");
+if (designerPage) {
+  const x = $("#boxClose");
+  if (x) x.addEventListener("click", (e) => {          // back to the page of ours they came from, where they left it; else the link's own way home
+    let ours = false;
+    try { ours = history.length > 1 && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
+    if (!ours || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); history.back();
+  });
+}
 
 // The interactive bead scroll now runs on phones too. The static poster is only a fallback for genuinely
 // unsupported cases: no WebGL, an explicit reduced-motion preference, or a data-saver / 2G connection.
@@ -166,39 +178,8 @@ if (reduce || slowNet || !webglOK()) {
   section.classList.add("no3d");
   if (loaderEl) loaderEl.style.display = "none";
   window.__hero = { fallback: true };
-  // init() never runs on this path, so the panel-over-poster designer needs its own full
-  // open/shut pair — including popstate, or Back/Forward desync the URL from the panel.
-  const posterPanel = (() => {
-    let open = false, painted = false;
-    const openIt = () => {
-      if (open) return; open = true;
-      section.classList.add("in-box");
-      if (!painted && window.MAKOMA_DESIGN) {       // the picture follows the color picked
-        painted = true;
-        const D = window.MAKOMA_DESIGN, el = document.getElementById("customize");
-        D.subscribe((st) => el.style.setProperty("--piece-pic",
-          `url("${new URL(`assets/img/colourways/${D.shellDef(st.shell).id}-640.webp?v=pilot-20261224`, document.baseURI).href}")`));
-      }
-      showDesigner(true);
-      lockScroll(); setBoxURL(true);
-    };
-    const shutIt = () => {
-      if (!open) return; open = false;
-      unlockScroll(); setBoxURL(false);
-      section.classList.remove("in-box");
-      showDesigner(false);
-    };
-    const closeBtn = document.getElementById("boxClose");
-    if (closeBtn) closeBtn.addEventListener("click", shutIt);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) shutIt(); });
-    window.addEventListener("popstate", () => {
-      if (urlSaysCustomize()) openIt();
-      else shutIt();
-    });
-    return { openIt, shutIt };
-  })();
-  window.__openPosterPanel = posterPanel.openIt;       // the global CTA router below uses this
-  if (wantsCustomize) posterPanel.openIt();
+  window.__openPosterPanel = openPosterPanel;          // the global CTA router below uses this
+  if (wantsCustomize) openPosterPanel();
 } else if (!wantsCustomize && (coarse || (window.innerWidth > 0 && window.innerWidth <= 820))
            && !new URLSearchParams(location.search).has("live3d")) {
   // (?live3d=1 is the authoring hatch: the film is CAPTURED from this live scene at phone
@@ -213,6 +194,13 @@ if (reduce || slowNet || !webglOK()) {
   // feedback, or the page settling), rather than waiting on 'load' alone (review, 2026-09-23)
   armDeferredHero();
 } else {
+  window.__hero = { booting: true };                   // customize.html tells a slow start from no start by this
+  // That page is nothing but this, so the model comes down alongside three.js instead of after it. A plain fetch,
+  // not <link rel=preload>: Safari does not hand a preloaded file to the loader and would download it twice.
+  if (designerPage) {
+    modelEarly = fetch(MODEL).then((r) => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); });
+    modelEarly.catch(() => {});                        // init() reports it; this only keeps the console quiet until then
+  }
   init().catch(heroFailed);
 }
 
@@ -225,6 +213,40 @@ function heroFailed(e) {
   if (loaderEl) loaderEl.style.display = "none";
   if (poster) poster.classList.remove("hide");
   if (window.__hero) window.__hero.fallback = true;
+  if (designerPage) openPosterPanel();                 // on its own page the designer opens with or without the 3D
+}
+
+// The designer without the 3D: its controls over a picture of the bracelet. On the paths that use it init()
+// never ran or never finished, so it brings its own full open/shut pair, including popstate, or
+// Back/Forward desync the URL from the panel.
+function openPosterPanel() { (openPosterPanel.panel || (openPosterPanel.panel = makePosterPanel())).openIt(); }
+function makePosterPanel() {
+  let open = false, painted = false;
+  const openIt = () => {
+    if (open) return; open = true;
+    section.classList.add("in-box");
+    if (!painted && window.MAKOMA_DESIGN) {         // the picture follows the color picked
+      painted = true;
+      const D = window.MAKOMA_DESIGN, el = document.getElementById("customize");
+      D.subscribe((st) => el.style.setProperty("--piece-pic",
+        `url("${new URL(`assets/img/colourways/${D.shellDef(st.shell).id}-640.webp?v=pilot-20261224`, document.baseURI).href}")`));
+    }
+    showDesigner(true);
+    lockScroll(); setBoxURL(true);
+  };
+  const shutIt = () => {
+    if (!open) return; open = false;
+    unlockScroll(); setBoxURL(false);
+    section.classList.remove("in-box");
+    showDesigner(false);
+  };
+  if (!designerPage) {                               // its own page has nothing to shut the designer onto
+    const closeBtn = document.getElementById("boxClose");
+    if (closeBtn) closeBtn.addEventListener("click", shutIt);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) shutIt(); });
+    window.addEventListener("popstate", () => { if (urlSaysCustomize()) openIt(); else shutIt(); });
+  }
+  return { openIt, shutIt };
 }
 
 // While the designer is open the page behind must not scroll away from under the sticky canvas —
@@ -232,26 +254,22 @@ function heroFailed(e) {
 function lockScroll()   { document.documentElement.classList.add("box-lock"); }
 function unlockScroll() { document.documentElement.classList.remove("box-lock"); }
 
-// Reflect designer-open in the URL, so /customize is a real, shareable page and the browser's
-// back button closes the designer naturally. The /customize path only exists where the host
-// rewrites it onto this file (vercel.json) — everywhere else (local http.server, previews)
-// the query-param form carries the same state.
-const CUSTOMIZE_PATH_OK = /(^|\.)makoma\.io$/.test(location.hostname) || /\.vercel\.app$/.test(location.hostname);
-const urlSaysCustomize = () =>
-  /\/customize\/?$/.test(location.pathname) || new URLSearchParams(location.search).has("customize");
+// Where the designer opens OVER a page, the URL says so (?customize=1), so the browser's back button
+// closes it naturally. On its own page (/customize) the address is already right and never changes.
+const urlSaysCustomize = () => designerPage || new URLSearchParams(location.search).has("customize");
 function setBoxURL(open) {
+  if (designerPage) return;
   try {
     if (open) {
       if (urlSaysCustomize()) return;                  // URL already right (direct load, or forward-nav)
-      history.pushState({ mkBox: 1 }, "", CUSTOMIZE_PATH_OK ? "/customize" : "?customize=1");
+      history.pushState({ mkBox: 1 }, "", "?customize=1");
     } else if (urlSaysCustomize()) {
-      // If THIS entry is the one setBoxURL(true) pushed, step BACK off it — pushing "/" instead
-      // leaves the /customize entry behind the current one, and every later Back press re-opens
-      // the designer (each open/close cycle would strand two entries). A /customize entry we did
-      // NOT push (direct load, pasted link) has real history behind it that isn't ours to pop,
-      // so rewrite it in place instead.
+      // If THIS entry is the one setBoxURL(true) pushed, step BACK off it: otherwise it stays behind
+      // the current one, and every later Back press re-opens the designer. An entry we did NOT push
+      // (direct load, pasted link) has real history behind it that isn't ours to pop, so rewrite it
+      // in place instead.
       if (history.state && history.state.mkBox === 1) history.back();
-      else history.replaceState({ mkBox: 0 }, "", CUSTOMIZE_PATH_OK ? "/the-piece" : location.pathname.replace(/\/customize\/?$/, "/"));
+      else history.replaceState({ mkBox: 0 }, "", location.pathname);
     }
   } catch (e) { /* history unavailable (sandboxed frame): the designer still works, the URL just doesn't follow */ }
 }
@@ -500,10 +518,16 @@ async function init() {
   // Wide screens: the headline keeps the left column and the piece takes the space beside it. A lens
   // shift, not a camera move, so the bracelet looks exactly the same wherever it sits.
   let seatPx = 0, seatFrac = 1, seatU = -1, seatDown = 0;
+  const caseShift = (w) => 0.5 * Math.min(480, w * 0.41);   // how far left of centre the designer's case stands, beside its controls (px; --piece-x says the same in the stylesheet)
   function measureSeat(w, h) {
     seatPx = 0; seatFrac = 1; seatU = -1; section.style.removeProperty("--piece-x");
     const title = section.querySelector(".hero-title"), top = canvas.getBoundingClientRect().top;
     const words = $("#heroSub"), cta = $("#heroCta");
+    if (designerPage) {                // no words here to stand clear of: the piece opens where its glass case will stand
+      bandTop = 60; bandBot = h;
+      if (WIDE.matches) { seatPx = -caseShift(w); seatFrac = Math.min(0.62, 0.96 * (1 + 2 * seatPx / w)); }
+      return;
+    }
     bandTop = words ? words.getBoundingClientRect().bottom - top + 10 : h * 0.3; bandBot = cta ? cta.getBoundingClientRect().top - top - 12 : h * 0.86;
     if (!title || !WIDE.matches) return;
     bandTop = h * 0.1; bandBot = h * 0.86;
@@ -516,7 +540,7 @@ async function init() {
     if (Math.abs(u - seatU) < 0.0005 && Math.abs(down - seatDown) < 0.05) return;
     seatU = u; seatDown = down;
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, x = seatPx * u;
-    if (x > 0.5 || Math.abs(down) > 0.05) camera.setViewOffset(w, h, -x, -down, w, h); else camera.clearViewOffset();
+    if (Math.abs(x) > 0.5 || Math.abs(down) > 0.05) camera.setViewOffset(w, h, -x, -down, w, h); else camera.clearViewOffset();
   }
   // When someone answers, the frame opens until both bracelets (or, on SOS, the whole circle) stand in
   // the clear part of the stage: under the words and above the buttons on a phone, beside them on a desktop.
@@ -2391,7 +2415,9 @@ async function init() {
   const BOX_FOLD_AT = 1.5, BOX_FOLD_T = 2.3;                 // all four walls at once, slow
   const BOX_CAM_T = 2.8, BOX_PANEL_AT = 4.0;
   let boxMode = false, boxT0 = 0, boxExitT0 = null, boxPanelShown = false, boxGroup = null, boxLight = null, boxPlate = null;
-  let pendingBox = wantsCustomize;   // designer requested before the model was ready (CTA tap mid-load, or /customize itself)
+  // designer requested before the model was ready (CTA tap mid-load, or /customize itself). ?still=1 is the
+  // authoring hatch: it holds the opening pose, which is what the page's still is photographed from.
+  let pendingBox = wantsCustomize && !new URLSearchParams(location.search).has("still");
   let reopenAfterExit = false;       // Back to /customize (or a CTA tap) DURING the exit fold: reopen when it lands
   let pendingNavHash = null;         // a nav-link tap while the designer is open: close first, then glide there
   let boxRevFrom = null;             // pose captured at close so the reverse fold starts from WHERE THINGS ARE (closing mid-entry must not teleport walls)
@@ -2980,7 +3006,7 @@ async function init() {
       const worldPerPx = d * Math.tan(camera.fov * 0.5 * DEG) / (h * 0.5);
       camera.updateMatrixWorld(true);
       const _s = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);   // camera-right: move the camera RIGHT → the scene reads LEFT
-      camera.position.addScaledVector(_s, 0.5 * Math.min(480, w * 0.41) * worldPerPx * blend);   // the shift arrives with the framing
+      camera.position.addScaledVector(_s, caseShift(w) * worldPerPx * blend);   // the shift arrives with the framing
     }
   }
 
@@ -3138,6 +3164,7 @@ async function init() {
     if (dest) dest.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
   };
   const exitBox = () => {
+    if (designerPage) return;                          // the designer IS that page: there is nothing to shut it onto
     unlockScroll();
     setBoxURL(false);
     // An explicit close CANCELS any queued re-entry. Without this, X pressed while the exit
@@ -3160,7 +3187,7 @@ async function init() {
   // the model is still loading, they've moved on — expire it rather than yanking them into the
   // designer minutes later when the hero next crosses the viewport.
   window.addEventListener("scroll", () => {
-    if (pendingBox && !boxMode && Math.abs(section.getBoundingClientRect().top) > window.innerHeight * 0.5) {
+    if (pendingBox && !boxMode && !designerPage && Math.abs(section.getBoundingClientRect().top) > window.innerHeight * 0.5) {
       pendingBox = false;
       setBoxURL(false);
       document.querySelectorAll("[data-open-box]").forEach((o) => o.classList.remove("is-working"));   // an expired intent must not leave the buttons spinning
@@ -3216,9 +3243,12 @@ async function init() {
     // not be stranded on a silent poster: the render loop that would consume pendingBox never
     // starts on this path. Re-route the intent through openBox, whose no3d branch opens the
     // panel over the poster.
-    if (pendingBox) { pendingBox = false; openBox(); }
+    if (pendingBox) { pendingBox = false; if (designerPage) openPosterPanel(); else openBox(); }
   };
-  loader.load("assets/models/bracelet_pilot.glb", (g) => {
+  const loadModel = (onLoad, onError) => modelEarly
+    ? modelEarly.then((buf) => loader.parse(buf, "assets/models/", onLoad, onError), onError)
+    : loader.load(MODEL, onLoad, undefined, onError);
+  loadModel((g) => {
     model = g.scene;
     for (let n = 0; n < 8; n++) {
       const e = model.getObjectByName("BEAD" + n);
@@ -3247,5 +3277,5 @@ async function init() {
     // setupExplode queued the bead's circuit rather than fetching it. Pull it in once the main thread
     // goes quiet (the timeout is the backstop for browsers without requestIdleCallback, e.g. older Safari).
     whenHeroSeen(() => (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(requestBoards, { timeout: 4000 }));
-  }, undefined, fail);
+  }, fail);
 }

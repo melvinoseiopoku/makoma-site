@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" class="box-lock">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Customize your bracelet · M'AKOMA</title>
+<meta name="description" content="Pick the colors, give each bead its own symbol or initials, and save your bracelet." />
+<link rel="canonical" href="https://makoma.io/customize" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+<meta name="theme-color" content="#060607" />
+<meta name="author" content="Melvin Osei Opoku" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="M'AKOMA" />
+<meta property="og:title" content="Customize your bracelet" />
+<meta property="og:description" content="Pick the colors, give each bead its own symbol or initials, and save your bracelet." />
+<meta property="og:url" content="https://makoma.io/customize" />
+<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The M'AKOMA bracelet: black Adinkra beads glowing gold around a core hub." />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg?v=warm-gold-20261022" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png?v=warm-gold-20261022" />
+<link rel="apple-touch-icon" href="assets/logo/favicon-180.png?v=warm-gold-20261022" />
+<!-- the still is the first thing on screen, so it starts before the parser reaches the <picture> -->
+<link rel="preload" as="image" type="image/webp" media="(max-width:559px), (max-aspect-ratio:1249/1000)"
+      href="assets/img/makoma-hero.webp?v=pilot-20261224"
+      imagesrcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
+      imagesizes="100vw" fetchpriority="high" />
+<link rel="preload" as="image" type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4)"
+      href="assets/img/makoma-hero-wide.webp?v=pilot-20261224" fetchpriority="high" />
+<script>
+  /* set the theme before paint to avoid a flash. DARK is the default — the brand's gold-on-black — for every
+     first-time visitor regardless of OS preference; a returning visitor keeps whatever they toggled to. */
+  (function(){ try{
+    var t = localStorage.getItem('makoma-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
+</script>
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
+<style>
+  /* THE DESIGNER HAS THIS PAGE TO ITSELF (2026-12-25). It used to be the old homepage with the designer laid over
+     it, and anyone who scrolled while the bracelet was loading was left on that page. There is nothing under or
+     behind the designer now: one screen that cannot scroll (html.box-lock), and no headline to stand clear of. */
+  html{ overscroll-behavior:none; }
+  .hero3d--designer .hero3d-veil,
+  :root[data-theme="light"] .hero3d--designer .hero3d-sticky::before{ display:none; }
+  .hero3d--designer .hero-loader{ bottom:44px; }
+  .hero3d--designer .box-close{ display:grid; place-items:center; text-decoration:none; }
+  .hero3d--designer{ --piece-pic:url("/assets/img/colourways/onyx-640.webp?v=pilot-20261224"); }   /* no 3D: until a color is picked */
+  /* the still lies exactly where the live bracelet opens (hero3d.js measureSeat), so the fade between them has no jump */
+  @media (max-width:559px), (max-aspect-ratio:1249/1000){
+    .hero3d--designer .hero3d-poster{ inset:0; width:100%; height:100%; object-position:50% 50%; }
+  }
+  @media (min-width:560px) and (max-aspect-ratio:1249/1000){ .hero3d--designer .hero3d-poster{ object-position:50% calc(50% + 1.7vw); } }
+  @media (min-width:560px) and (min-aspect-ratio:5/4){   /* beside the controls, where the glass case will stand */
+    .hero3d--designer{ --piece-x:calc(50% - min(240px, 20.5vw)); }
+    .hero3d--designer .hero3d-poster{ --w:min(116.8vw, max(106.7vw, 180.9vw - 868px), 216.6svh);
+      inset:auto; left:calc(var(--piece-x) - .7117*var(--w)); top:calc(50% - .2955*var(--w)); width:var(--w); max-width:none; height:auto; }
+  }
+  @media (min-width:560px) and (min-aspect-ratio:5/4) and (max-height:560px){   /* a phone on its side: room for the ring round the first color */
+    .hero3d--designer .box-dock{ width:calc(min(340px, 38vw) + 4px); padding-left:4px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./assets/vendor/three/three.module.js",
+    "three/addons/": "./assets/vendor/three/addons/",
+    "three-mesh-bvh": "./assets/vendor/csg/three-mesh-bvh.module.js",
+    "three-bvh-csg": "./assets/vendor/csg/three-bvh-csg.module.js",
+    "opentype.js": "./assets/vendor/text/opentype.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a href="/" class="brand" aria-label="M'AKOMA home">
+    <span class="brand-lockup" aria-hidden="true">
+      <img src="assets/logo/wordmark-brass-ivory.svg?v=warm-gold-20261022" alt="" class="brand-logo brand-logo--dark" width="1178" height="223" />
+      <img src="assets/logo/wordmark-black.svg?v=warm-gold-20261022" alt="" class="brand-logo brand-logo--light" width="1178" height="223" />
+    </span>
+  </a>
+  <nav class="nav-links" id="navLinks">
+    <a href="/#what-it-does">What it does</a>
+    <a href="/#symbols">The symbols</a>
+    <a href="/customize" data-open-box aria-current="page">Customize</a>
+    <a href="/#launch">Building in public</a>
+    <a href="/#join" class="nav-link-cta">Waitlist</a>
+  </nav>
+  <div class="nav-right">
+    <a href="/app" class="nav-app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="15" height="15"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.8 18.4h2.4"/></svg><span class="nav-app-long">Get the app</span><span class="nav-app-short">App</span></a>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark mode" title="Toggle light / dark">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a href="/#join" class="btn btn-ghost nav-cta">Join the waitlist</a>
+    <button class="nav-burger" id="navBurger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero3d hero3d--designer" id="hero">
+  <div class="hero3d-sticky">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <!-- Shown at once, then faded out over the live 3D. Photographed from the live scene (2026-12-25) at the pose
+         it opens on: change the model or the framing and it must be taken again (tools/web-bracelet/still.mjs). -->
+    <picture>
+      <source type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4)"
+              srcset="assets/img/makoma-hero-wide.webp?v=pilot-20261224" width="1600" height="955" />
+      <source type="image/webp"
+              srcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
+              sizes="100vw" />
+      <img src="assets/img/makoma-hero.jpg?v=pilot-20261224" class="hero3d-poster" id="heroPoster"
+           width="1100" height="2390" fetchpriority="high" decoding="async"
+           alt="The bracelet in 3D: beads and hub on a braided cord." />
+    </picture>
+    <div class="hero3d-veil" aria-hidden="true"></div>
+    <h1 class="sr-only">Customize your bracelet</h1>
+
+    <!-- The designer: configurator.js drives it, hero3d.js shows every choice on the bracelet in its glass case. -->
+    <div class="cfg box-custom" id="customize" aria-hidden="true">
+      <a href="/" class="box-close" id="boxClose" aria-label="Close the designer">&times;</a>
+
+      <div class="box-dock">
+      <div class="box-who">
+        <p class="eyebrow box-eyebrow">Make it yours</p>
+        <h2 class="box-title"></h2>
+        <input class="cfg-name" id="cfgName" type="text" maxlength="24"
+               autocomplete="off" autocorrect="off" spellcheck="false"
+               aria-label="Their name" />
+        <p class="cfg-namehelp">First name, or whatever you actually call them.</p>
+      </div>
+
+      <div class="box-controls">
+        <div class="cfg-editor" role="tabpanel">
+          <div class="cfg-cuttabs" role="tablist" aria-label="Mark type">
+            <button type="button" class="cfg-cuttab is-on" data-tab="adinkra" role="tab">Symbols</button>
+            <button type="button" class="cfg-cuttab" data-tab="initials" role="tab">Initials</button>
+            <button type="button" class="cfg-cuttab" data-tab="upload" role="tab">Your own</button>
+          </div>
+          <div class="cfg-cutpane" data-pane="adinkra">
+            <div class="cfg-symrail" role="radiogroup" aria-label="Adinkra symbol"></div>
+            <p class="cfg-symmeta" aria-live="polite"></p>
+          </div>
+          <div class="cfg-cutpane" data-pane="initials" hidden>
+            <div class="cfg-inirow" role="radiogroup" aria-label="Initials"></div>
+          </div>
+          <div class="cfg-cutpane" data-pane="upload" hidden>
+            <label class="btn btn-line cfg-upbtn">Choose an image
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+            <p class="cfg-upstatus" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="cfg-finish">
+          <div class="cfg-shells" role="radiogroup" aria-label="Bead color"></div>
+          <span class="cfg-shellname"></span>
+        </div>
+        <div class="cfg-finish">
+          <div class="cfg-cordsw" role="radiogroup" aria-label="Cord color"></div>
+          <span class="cfg-cordname"></span>
+        </div>
+
+        <div class="cfg-actions">
+          <button type="button" class="btn btn-gold cfg-next">Next</button>
+          <button type="button" class="cfg-reset">Start over</button>
+        </div>
+
+        <!-- the last step: their OWN name + email — saves the design against the waitlist.
+             (Their own details, freely given here; the six people's names still never leave.) -->
+        <div class="cfg-save">
+          <input class="cfg-name cfg-savename" type="text" maxlength="40" autocomplete="name"
+                 placeholder="Your name" aria-label="Your name" />
+          <input class="cfg-name cfg-saveemail" type="email" maxlength="80" autocomplete="email"
+                 placeholder="you@example.com" aria-label="Your email" />
+          <div class="cfg-actions">
+            <button type="button" class="btn btn-gold cfg-savebtn">Save my design</button>
+          </div>
+          <p class="cfg-savenote">Saves it with your place on the waitlist. Unsubscribe any time. <a href="/privacy">Privacy</a></p>
+          <p class="cfg-savestatus" aria-live="polite"></p>
+        </div>
+      </div>
+      </div>
+
+      <p class="cfg-toast" role="status"></p>
+      <p class="sr-only cfg-sr" aria-live="polite"></p>
+    </div>
+
+    <div class="hero-loader" id="heroLoader" aria-hidden="true"><i></i><span>Rendering the bracelet…</span></div>
+  </div>
+</section>
+</main>
+
+<script src="js/glyphs.js?v=2"></script>
+<!-- design.js first: it owns the design that the others read -->
+<script src="js/design.js?v=catchup-20261224"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
+<script src="js/configurator.js?v=catchup-20261224"></script>
+<script type="module" src="js/hero3d.js?v=customize-20261225"></script>
+<script>
+  /* The 3D script never arrived (an old browser, a dropped download): the designer opens over a picture. When it
+     did arrive and the 3D cannot load, hero3d.js does the same by itself. */
+  window.addEventListener("load", function () {
+    if (window.__hero) return;
+    var panel = document.getElementById("customize"), D = window.MAKOMA_DESIGN;
+    document.getElementById("hero").classList.add("no3d", "in-box");
+    document.getElementById("heroLoader").style.display = "none";
+    panel.classList.add("is-open"); panel.setAttribute("aria-hidden", "false");
+    if (D) D.subscribe(function (st) {
+      panel.style.setProperty("--piece-pic", 'url("/assets/img/colourways/' + D.shellDef(st.shell).id + '-640.webp?v=pilot-20261224")');
+    });
+  });
+</script>
+<script>
+  /* Vercel Web Analytics — privacy-friendly, cookieless. Activates automatically once
+     deployed to Vercel (enable Analytics in the project). Skipped on localhost. */
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  if (!/^(localhost|127\.|0\.0\.0\.0|\[?::1)/.test(location.hostname)) {
+    var _va = document.createElement("script");
+    _va.defer = true; _va.src = "/_vercel/insights/script.js";
+    document.head.appendChild(_va);
+  }
+
+  /* Speed Insights (Core Web Vitals from real visitors). Tag form, NOT the npm package:
+     this site has no bundler, so `import ... from './node_modules/...'` — which is what the
+     Vercel PR added — 404s in production, because node_modules is never deployed (and the
+     .gitignore from that same PR excludes it). Vercel serves the script itself once Speed
+     Insights is enabled for the project. Same localhost guard as above. */
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  if (!/^(localhost|127\.|0\.0\.0\.0|\[?::1)/.test(location.hostname)) {
+    var _si = document.createElement("script");
+    _si.defer = true; _si.src = "/_vercel/speed-insights/script.js";
+    document.head.appendChild(_si);
+  }
+</script>
+</body>
+</html>

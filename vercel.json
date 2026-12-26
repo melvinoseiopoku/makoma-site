@@ -29,6 +29,11 @@
       "permanent": false
     },
     {
+      "source": "/the-piece",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/download",
       "destination": "/app",
       "permanent": false
@@ -42,12 +47,6 @@
       "source": "/get-the-app",
       "destination": "/app",
       "permanent": false
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/customize",
-      "destination": "/the-piece"
     }
   ],
   "trailingSlash": false,
