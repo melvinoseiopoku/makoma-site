@@ -14,7 +14,7 @@
 <meta property="og:title" content="Privacy · M'AKOMA" />
 <meta property="og:description" content="What M'AKOMA collects when you use the app, preorder or join the waitlist, who handles it, how long it is kept, and how to delete your account." />
 <meta property="og:url" content="https://makoma.io/privacy" />
-<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022" />
+<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
 <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg?v=warm-gold-20261022" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png?v=warm-gold-20261022" />
 <link rel="apple-touch-icon" href="assets/logo/favicon-180.png?v=warm-gold-20261022" />
@@ -25,7 +25,7 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 </head>
 <body>
 
@@ -62,7 +62,7 @@
 <main id="top" class="policy">
   <div class="wrap policy-wrap">
 <h1>Privacy</h1>
-<p><em>Last updated 24 November 2026.</em></p>
+<p><em>Last updated 24 December 2026.</em></p>
 
 <p>M&rsquo;AKOMA is a bracelet and an app for the people you love, so it touches personal things: who they are, and sometimes your voice. This page says exactly what I collect, why, who else handles it, how long it stays, and how you get it deleted. I do not sell your data and I do not use it for advertising. The app has no ads and no tracking.</p>
 
@@ -90,9 +90,13 @@
   <li><strong>A group&rsquo;s own picture</strong> stays until someone changes it or the group ends.</li>
   <li><strong>Group names and who is in a group</strong> are kept until the group ends or you leave it.</li>
 </ul>
+<p><strong>Echoes and chats between phones with the latest app are end-to-end encrypted:</strong> only the people in them can hear or read them. The server still knows who sends to whom and when, and it can read Pulses, colors, alerts and a group&rsquo;s own picture.</p>
+
+<h3>What your beads mean</h3>
+<p>If you and someone you are connected with give a bead a meaning, like &ldquo;Call me&rdquo;, each phone keeps a sealed copy on the server for the other to read. The server cannot open it. It goes when the connection ends or either of you deletes your account.</p>
 
 <h3>Notifications</h3>
-<p>So you know about a Pulse or an Echo when the app is closed, the server keeps your phone&rsquo;s push token, and Apple delivers the notification through the Apple Push Notification service. A notification can show who it is from and, for a group chat, the first words of the message, so Apple carries those to your phone too.</p>
+<p>So you know about a Pulse or an Echo when the app is closed, the server keeps your phone&rsquo;s push token, and Apple delivers the notification through the Apple Push Notification service. A notification can show who it is from and, for a chat that is not end-to-end encrypted, the first words of the message, so Apple carries those to your phone too. On Android the app asks the server itself, so no notification goes through Google.</p>
 
 <h3>M&rsquo;AKOMA AI</h3>
 <p>M&rsquo;AKOMA AI is off until you turn it on, and nothing goes to an AI unless you ask it something. (With Always listening on, the bracelet can now and then mistake other speech for &ldquo;Hey Makoma&rdquo;; what it hears then is treated as a question.) When you ask M&rsquo;AKOMA AI, Apple&rsquo;s speech recognition turns your question into text, on your phone where it can, otherwise through Apple&rsquo;s own speech service. If Apple&rsquo;s model on your phone can answer, nothing goes to Anthropic. If not, the text goes through M&rsquo;AKOMA&rsquo;s server to Anthropic, the company that makes the Claude model, with what it needs to answer you: the conversation so far, the name you use in the app, your local time and time zone, and your beads (the names you gave your people, and any Shortcut or link a bead runs). If answering needs them, it can also read your calendar and reminders (once you give it access) and the words of your voice notes (unless you turn that off in its settings), and what it reads goes to Anthropic with your question. Either way, the answer is spoken in the M&rsquo;AKOMA voice, which M&rsquo;AKOMA&rsquo;s own server makes from the answer&rsquo;s words. M&rsquo;AKOMA&rsquo;s server does not keep your questions or the answers.</p>
@@ -136,6 +140,7 @@
     <tr><td>Profile code</td><td data-label="Why">So people can connect with you</td><td data-label="How long">Until you make a new one or delete your account</td></tr>
     <tr><td>Your connections</td><td data-label="Why">To deliver Pulses and Echoes to the right people</td><td data-label="How long">Until the connection ends or you delete your account</td></tr>
     <tr><td>Hashed codes of your contacts&rsquo; numbers (optional)</td><td data-label="Why">To show which of your contacts use M&rsquo;AKOMA</td><td data-label="How long">Not stored: compared, then dropped</td></tr>
+    <tr><td>Shared bead meanings (sealed)</td><td data-label="Why">So you both see the same meaning</td><td data-label="How long">Until you change them, the connection ends or either of you deletes your account</td></tr>
     <tr><td>Pulses and Echoes</td><td data-label="Why">To deliver them</td><td data-label="How long">24 hours after sending, or up to 7 days if not yet delivered</td></tr>
     <tr><td>Group messages, Ripples, photos, videos, reactions and replies</td><td data-label="Why">So the group can read and scroll back</td><td data-label="How long">30 days (a reply&rsquo;s short quote lasts as long as the reply)</td></tr>
     <tr><td>Group picture</td><td data-label="Why">So the group looks like itself</td><td data-label="How long">Until someone changes it or the group ends</td></tr>
@@ -143,6 +148,7 @@
     <tr><td>Push token</td><td data-label="Why">So Apple can deliver your notifications</td><td data-label="How long">Until you delete your account</td></tr>
     <tr><td>M&rsquo;AKOMA AI questions and answers</td><td data-label="Why">To get you an answer</td><td data-label="How long">Not kept by M&rsquo;AKOMA</td></tr>
     <tr><td>Bracelet checks you send</td><td data-label="Why">To help with your bracelet</td><td data-label="How long">90 days</td></tr>
+    <tr><td>Feedback you send</td><td data-label="Why">To answer you and fix problems</td><td data-label="How long">365 days, or until you delete your account</td></tr>
     <tr><td>Reports and blocks</td><td data-label="Why">To review reports and keep blocked people away</td><td data-label="How long">Reports: one year. Blocks: until unblocked, or until either account is deleted</td></tr>
   </tbody>
 </table>
@@ -236,8 +242,8 @@
     </div>
   </footer>
 
-<script src="js/glyphs.js"></script>
-<script src="js/main.js?v=legal-20261120"></script>
+<script src="js/glyphs.js?v=2"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
 <script>
   /* Vercel Web Analytics — privacy-friendly, cookieless. Activates automatically once
      deployed to Vercel (enable Analytics in the project). Skipped on localhost. */

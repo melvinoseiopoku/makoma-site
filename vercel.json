@@ -9,6 +9,11 @@
       "permanent": false
     },
     {
+      "source": "/pilot-details",
+      "destination": "/#pilot",
+      "permanent": false
+    },
+    {
       "source": "/founder-pilot",
       "destination": "/preorder",
       "permanent": false

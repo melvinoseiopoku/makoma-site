@@ -1,10 +1,9 @@
 /* ============================================================
    M'AKOMA — scroll-driven 3D hero (turntable)
-   Loads the real assembled-bracelet CAD export (Makoma_bracelet_arranged.obj →
-   bracelet_assembled.glb) exactly as arranged in Fusion. The camera faces the
-   radially-engraved Adinkra symbols; scrolling spins the whole bracelet about its
-   axis so every bead's gold symbol — and the hub's gold button — turns to face you
-   in turn. Matte-black resin + warm gold, like the Akoma_4E renders.
+   Loads the pilot bracelet from CAD (bracelet_pilot.glb): the slim hub, eight beads and
+   the cord exactly as it is knotted. The camera faces the symbols and the whole piece
+   turns, so every bead comes round to you. Matte black and warm gold; a lit bead glows
+   from inside its dome, like the real ones.
    Falls back to the static render on mobile / no-WebGL / reduced-motion.
    ============================================================ */
 /* DEFERRED HERO
@@ -26,7 +25,7 @@ function loadDeps() {
     import("three/addons/postprocessing/RenderPass.js"),
     import("three/addons/postprocessing/UnrealBloomPass.js"),
     import("three/addons/postprocessing/OutputPass.js"),
-    import("./vitrinefx.js"),
+    import("./vitrinefx.js?v=pilot-20261224"),
   ]).then(([t, gl, dr, re, ec, rp, ub, op, vfx]) => {
     THREE = t;
     GLTFLoader = gl.GLTFLoader; DRACOLoader = dr.DRACOLoader;
@@ -40,13 +39,19 @@ const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { if (a === b) return x < a ? 0 : 1; const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
+// the designer is hidden from screen readers only while it is shut
+const showDesigner = (on) => {
+  const c = $("#customize"); if (!c) return;
+  c.classList.toggle("is-open", on); c.setAttribute("aria-hidden", on ? "false" : "true");
+};
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
+// Two layouts, split on the same line as the stylesheet: WIDE puts the words and controls beside the
+// piece, tall puts them above and below it.
+const WIDE = window.matchMedia("(min-width:560px) and (min-aspect-ratio:5/4)");
 
-// orientation of the loaded export: flip so the USB-port face is up (not the speaker grille)
-const FLIP_X = Math.PI;   // set to 0 if the USB/speaker ends up the wrong way round
 const CAM_AZ = 0, CAM_EL = 15;      // low camera that faces the radial symbols
 const SPIN_TURNS = 1;               // full revolutions across the scroll (8 beads → 1 is plenty)
-const SPIN_PHASE = 169.6 * DEG;    // start rotation: the Akoma (heart) bead faces front at p=0
+const SPIN_PHASE = 280.6 * DEG;    // start rotation: the Akoma (heart) bead faces front at p=0
 
 // [0..OBJECT_FRAC] = THE OBJECT. Before a single word of tech, the finished bracelet simply
 // turns, with one bead opening as it comes round. It is jewellery first. Beyond OBJECT_FRAC the
@@ -107,7 +112,8 @@ const GATHER_FPHASE = [0.0, 1.7, 3.2, 0.8, 4.5, 2.3];         // vertical-drift 
 const GATHER_FSPEED2 = [0.19, 0.27, 0.33, 0.22, 0.29, 0.25];  // horizontal-drift speed (diff freq → drifts every direction)
 const GATHER_FPHASE2 = [2.1, 0.4, 3.9, 1.5, 2.8, 0.9];        // horizontal-drift phase
 const GATHER_HUE = [0x48C9CB, 0xE0A52A, 0xB77AF4, 0xF0922C, 0x63CE88, 0x5C9CEB];   // tap-glow colour per person
-const GATHER_NODE = [4, 0, 6, 7, 2, 3];   // bead node that represents each person (You·Mom·Dad·Priscilla·Sylvester·Phoebe)
+// The six beads that light, counted from the hub's USB end as on the real bracelet (6 and 7 are plain).
+const GATHER_NODE = [4, 0, 1, 2, 3, 5];   // bead node that represents each person (You·Mom·Dad·Priscilla·Sylvester·Phoebe); the heart is yours
 const PERSON_OF_NODE = {};   // reverse of GATHER_NODE: bead node → the person it stands for, so a tap on a SPECIFIC bead reaches THAT person (not just the front one)
 GATHER_NODE.forEach((n, p) => { PERSON_OF_NODE[n] = p; });
 const GATHER_NAME = ["You", "Mom", "Dad", "Priscilla", "Sylvester", "Phoebe"];   // the name pinned under each bracelet
@@ -163,19 +169,24 @@ if (reduce || slowNet || !webglOK()) {
   // init() never runs on this path, so the panel-over-poster designer needs its own full
   // open/shut pair — including popstate, or Back/Forward desync the URL from the panel.
   const posterPanel = (() => {
-    const cust = $("#customize");
-    let open = false;
+    let open = false, painted = false;
     const openIt = () => {
       if (open) return; open = true;
       section.classList.add("in-box");
-      if (cust) cust.classList.add("is-open");
+      if (!painted && window.MAKOMA_DESIGN) {       // the picture follows the color picked
+        painted = true;
+        const D = window.MAKOMA_DESIGN, el = document.getElementById("customize");
+        D.subscribe((st) => el.style.setProperty("--piece-pic",
+          `url("${new URL(`assets/img/colourways/${D.shellDef(st.shell).id}-640.webp?v=pilot-20261224`, document.baseURI).href}")`));
+      }
+      showDesigner(true);
       lockScroll(); setBoxURL(true);
     };
     const shutIt = () => {
       if (!open) return; open = false;
       unlockScroll(); setBoxURL(false);
       section.classList.remove("in-box");
-      if (cust) cust.classList.remove("is-open");
+      showDesigner(false);
     };
     const closeBtn = document.getElementById("boxClose");
     if (closeBtn) closeBtn.addEventListener("click", shutIt);
@@ -291,8 +302,8 @@ function armFilmHero() {
         // the <picture> sources outrank the img — drop them so the real file resolves
         const pic = poster.closest("picture");
         if (pic) for (const src of [...pic.querySelectorAll("source")]) src.remove();
-        poster.srcset = "assets/img/makoma-hero-760.webp";
-        poster.src = "assets/img/makoma-hero.jpg";
+        poster.srcset = "assets/img/makoma-hero-760.webp?v=pilot-20261224";
+        poster.src = "assets/img/makoma-hero.jpg?v=pilot-20261224";
         poster.style.display = "block";
       }
     };
@@ -372,6 +383,8 @@ async function init() {
   // vitrine VFX state — declared THIS early on purpose: resize() and render() touch volSmoke
   // and both run during init, long before the box section's code is evaluated (TDZ trap)
   const vfx = createVitrineFX(THREE);
+  const readDay = () => { vfx.day.value = document.documentElement.getAttribute("data-theme") === "light" ? 1 : 0; };
+  readDay(); new MutationObserver(readDay).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   let volSmoke = null, smokeCb = null, bloomPass = null;   // bloomPass: resize() lowers its resolution on phones and can run before the pass is built
   const boxDepthHide = [];                 // glass walls + blob + smoke volume: excluded from the depth prepass
@@ -412,8 +425,7 @@ async function init() {
   // the background does the work, not extra light on the beads.
 
   const spin = new THREE.Group();        // rotates with scroll (about the bracelet's vertical axis)
-  const orient = new THREE.Group();      // fixed flip so USB faces up
-  orient.rotation.x = FLIP_X;
+  const orient = new THREE.Group();      // carries the designer's gentle float
   spin.add(orient);
   scene.add(spin);
   let modelR = 10, modelHalfY = 1, modelRingR = 10;   // the piece's own dimensions at load — the ONLY safe basis for sizing the vitrine
@@ -439,6 +451,7 @@ async function init() {
   const gSpin = [], gVel = [], gBuzz = [], gTarget = [], gSnapping = [], gPitch = [];   // spin · velocity · pulse · snap target · snapping · bottom-row upward tilt
   const gCalled = new Array(GATHER_N).fill(-99);       // idle-time each background bracelet was last summoned to receive (drives its step-forward)
   let gManyUp = false;   // more than one receiver up (SOS) — the frame must fit the fanned ring, not one caller
+  const gRing = [];       // in the opening: does this bracelet stand in the SOS circle, or just below yours
   let gRecvPres = 0;                                    // strongest receiver step-forward this frame → the camera opens the frame to share it with YOU
   let dropClusterY = 0;                                 // the gravity-drop's current world-Y offset of the cluster (0 = hero table, −DROP_DIST·modelR = landed)
   let dropGd = 0, _dropPrevIdle = 0, _prevFg = 0;       // bidirectional time-based drop: gd eases toward a scroll-set target (0 = up on the hero table ↔ 1 = fully landed); _prevFg tracks the fall for one-shot SFX
@@ -484,11 +497,53 @@ async function init() {
   /* Same arithmetic as gatherFitDist, but for ONE bracelet with no receiver room reserved —
      so the object phase frames the piece to the viewport it is actually in. The fixed
      CAM_DIST_END is tuned for desktop and over-zooms badly in portrait. */
+  // Wide screens: the headline keeps the left column and the piece takes the space beside it. A lens
+  // shift, not a camera move, so the bracelet looks exactly the same wherever it sits.
+  let seatPx = 0, seatFrac = 1, seatU = -1, seatDown = 0;
+  function measureSeat(w, h) {
+    seatPx = 0; seatFrac = 1; seatU = -1; section.style.removeProperty("--piece-x");
+    const title = section.querySelector(".hero-title"), top = canvas.getBoundingClientRect().top;
+    const words = $("#heroSub"), cta = $("#heroCta");
+    bandTop = words ? words.getBoundingClientRect().bottom - top + 10 : h * 0.3; bandBot = cta ? cta.getBoundingClientRect().top - top - 12 : h * 0.86;
+    if (!title || !WIDE.matches) return;
+    bandTop = h * 0.1; bandBot = h * 0.86;
+    const r = document.createRange(); r.selectNodeContents(title);
+    const left = r.getBoundingClientRect().right - canvas.getBoundingClientRect().left + w * 0.02, free = w * 0.98 - left;
+    seatFrac = free / w; seatPx = left + free / 2 - w / 2;
+    section.style.setProperty("--piece-x", (50 + 100 * seatPx / w).toFixed(1) + "%");   // the warm pool behind it follows
+  }
+  function seat(u, down = 0) {         // u: 1 = beside the headline, 0 = dead centre. down: px lower
+    if (Math.abs(u - seatU) < 0.0005 && Math.abs(down - seatDown) < 0.05) return;
+    seatU = u; seatDown = down;
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, x = seatPx * u;
+    if (x > 0.5 || Math.abs(down) > 0.05) camera.setViewOffset(w, h, -x, -down, w, h); else camera.clearViewOffset();
+  }
+  // When someone answers, the frame opens until both bracelets (or, on SOS, the whole circle) stand in
+  // the clear part of the stage: under the words and above the buttons on a phone, beside them on a desktop.
+  const PAIR_DROP = 1.36;              // × modelR, centre to centre: the answering bracelet hangs just below yours
+  const RING_SCALE = 0.5, RING_AT = [null, [1.14, 0.62], [-1.14, 1.12], [-1.14, 0], [-1.14, -1.12], [1.14, -0.62]];   // SOS: two smaller bracelets above yours, three below ([up, right] × modelR)
+  let bandTop = 0, bandBot = 1;        // px, measured with the seat
+  const caseBand = { top: 0, bot: 1, step: null }, caseNow = { top: 0, bot: 0, set: false };   // the same for the designer's case (measureCase); up here because the first resize() measures both
+  function meetFrame() {
+    const h = canvas.clientHeight || 1, vHalf = Math.tan(camera.fov * 0.5 * DEG), aspect = Math.max(camera.aspect, 0.05), ring = gManyUp;
+    const over = ring ? 1.14 + 0.66 * RING_SCALE : 0.66, under = ring ? over : 0.74 + PAIR_DROP, side = ring ? 1.12 + 1.08 * RING_SCALE : 1.08;
+    const d = Math.max((over + under) * 0.5 * modelR / (vHalf * (bandBot - bandTop) / h), side * modelR / (vHalf * aspect * (seatPx ? seatFrac : 0.98)));
+    return { d, shift: (bandTop + bandBot) / 2 - h / 2 - (under - over) * 0.5 * modelR * h / (2 * vHalf * d) };
+  }
+  // Tall screens: the piece keeps clear of the words above it and the buttons below. Most phones have
+  // room to spare and nothing moves; a short one lowers it, and only then draws it smaller.
+  let openDown = 0;                    // px the opening sits below centre; the designer's camera starts from here
+  function clearOf(d, low) {           // low: how far below centre it already hangs, world units
+    const h = canvas.clientHeight || 1, unit = h / (2 * Math.tan(camera.fov * 0.5 * DEG));   // px per world unit at distance 1
+    d = Math.max(d, 1.48 * modelR * unit / Math.max(bandBot - bandTop, 80));
+    const px = unit / d, at = h / 2 + low * px, lo = bandTop + 0.66 * modelR * px, hi = bandBot - 0.82 * modelR * px;
+    return { d, down: clamp(at, lo, Math.max(lo, hi)) - at };
+  }
   function objectFitDist() {
     const vHalf = Math.tan(camera.fov * 0.5 * DEG);
     const aspect = Math.max(camera.aspect, 0.05), portrait = aspect < 1;
     const bHalfV = 0.62 * modelR, bHalfW = 1.08 * modelR;   // scale 1 here, not GATHER_YOU_SCALE
-    const wFill = portrait ? 1.06 : 0.62;   // portrait: >1 on purpose — the ring's widest passes crop a hair off-frame; presence beats completeness on a phone
+    const wFill = portrait ? 1.06 : seatPx ? seatFrac : 0.62;   // portrait: >1 on purpose — the ring's widest passes crop a hair off-frame; presence beats completeness on a phone
     const hFill = portrait ? 0.58 : 0.66;   // portrait: the title owns the top — but phones are most of the traffic, so the piece takes what it can
     return Math.max(bHalfW / (vHalf * aspect * wFill), bHalfV / (vHalf * hFill));
   }
@@ -587,8 +642,15 @@ async function init() {
     let pan = CAM_PAN_END * modelR * settle;   // pan the framing DOWN so the bracelet rises into the upper frame
     // THE OBJECT sits DEAD CENTRE and fits whatever viewport it is in: CAM_PAN_END exists to lift
     // the bracelet into the upper frame for the settle, which is wrong for the opening.
-    if (objectMode) { d = objectFitDist(); pan = camera.aspect < 1 ? -0.08 * modelR : 0; }   // portrait: seat the piece a touch lower — it was floating in the void above the CTAs
-    if (g > 0) { d = lerp(d, gatherFitDist(), g); pan = lerp(pan, 0, g); }   // gather: aim dead-centre on YOU; the frame is STATIC (never chases a receiver), so YOU never moves (#3)
+    let down = 0;
+    if (objectMode) {
+      d = objectFitDist(); pan = camera.aspect < 1 ? -0.08 * modelR : 0;   // portrait: seat the piece a touch lower — it was floating in the void above the CTAs
+      if (!seatPx) { const c = clearOf(d, -pan); d = c.d; down = c.down; }
+      if (g > 0) { const m = meetFrame(); d = lerp(d, m.d, g); pan *= 1 - g; down = lerp(down, m.shift, g); }
+      openDown = down;
+    }
+    seat(objectMode ? 1 : 0, down);
+    if (g > 0 && !objectMode) { d = lerp(d, gatherFitDist(), g); pan = lerp(pan, 0, g); }   // gather: aim dead-centre on YOU; the frame is STATIC (never chases a receiver), so YOU never moves (#3)
     const ce = Math.cos(el);
     camera.position.set(Math.cos(az) * ce * d, Math.sin(el) * d - pan + dropY, Math.sin(az) * ce * d);
     camera.lookAt(0, -pan + dropY, 0);   // dropY: the camera follows the falling bracelet DOWN into the how-it-works frame
@@ -599,7 +661,7 @@ async function init() {
   function engraveHubName(clone, name) {
     const base = clone.getObjectByName("HUB_BASE"); if (!base) return;
     base.geometry.computeBoundingBox();
-    const s = base.geometry.boundingBox.getSize(new THREE.Vector3());   // 3.245 (x) × 2.888 (y) × 1.525 (z thickness)
+    const bb = base.geometry.boundingBox, s = bb.getSize(new THREE.Vector3()), mid = bb.getCenter(new THREE.Vector3());
     const W = 1024, H = 288, maxW = W * 0.86, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     // The engraving is drawn onto a canvas, so it never sees the CSS variables: it carries the
@@ -618,7 +680,7 @@ async function init() {
     const mat = new THREE.MeshBasicMaterial({ map: tex, alphaToCoverage: true });   // hashed alpha → the name dissolves as part of the one-unit fade (matches the clone materials)
     const pw = s.x * 0.82, ph = pw * (H / W);      // a band across the flat underside, with margin
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
-    plane.position.set(0, 0, -(s.z / 2) - 0.02);   // sit on the −Z underside flat, just proud of the surface
+    plane.position.set(mid.x, mid.y, bb.min.z - 0.02);   // on the flat side that faces the wrist, just proud of the surface
     plane.rotation.y = Math.PI;                     // face outward from the underside
     plane.renderOrder = 3;
     base.add(plane);
@@ -634,7 +696,7 @@ async function init() {
       // and collect each bead's meshes (cap + base + symbol) by node so a ping can VIBRATE just that one bead.
       // EVERY material is cloned per-bracelet + made transparent, so each bracelet can fade in/out on its own
       // (the background five are invisible until summoned). `mats` = every material to drive opacity from.
-      const beadMat = {}, beadMeshes = {}, platOf = {}, mats = [], hubMeshes = [], threadMeshes = [];   // hub + clasp-thread meshes → the gravity-drop's per-element rebound
+      const lights = [0, 1, 2, 3, 4, 5, 6, 7].map(newLight), beadMeshes = {}, platOf = {}, mats = [], hubMeshes = [], threadMeshes = [];   // hub + clasp-thread meshes → the gravity-drop's per-element rebound
       let basinMat = null;
       const matMap = new Map();                                 // original → this bracelet's shared clone (black resin / hub / cord)
       // FADE AS ONE UNIT: every clone material fades via alphaToCoverage (opacity → MSAA sample coverage), not blended
@@ -649,22 +711,15 @@ async function init() {
         if (isInternal(o)) { o.visible = false; return; }       // sealed-hub/bead internals: hidden in the cluster so a fading shell never shows them
         o.castShadow = o.receiveShadow = false;                 // no shadows on the clones
         o.visible = true;                                       // a clone is always whole (the original can be mid-explode when it is cloned)
-        const orig = o.material, nm = o.name || ""; let node = NaN;
-        if (nm.indexOf("PLATFORM") === 0) {
-          node = nm === "PLATFORM" ? 0 : parseInt(nm.slice(8), 10);
-          platOf[node] = o;                                     // the symbol disc — used to locate the bead in world (for the echo endpoints)
-          const m = orig.clone(); m.alphaToCoverage = true; m.transparent = false; o.material = m; mats.push(m);   // UNIQUE per platform (one-to-one glow)
-          if (orig === matGlow) { m.userData.lit = true; beadMat[node] = m; }           // a hero-glow bead: breathes, can flare brighter
-          else if (orig === matGold) { m.userData.lit = false; beadMat[node] = m; }     // a dark bead: gold at rest, lights only when pinged
+        const orig = o.material, nm = o.name || "", bead = beadPart(nm); let node = NaN;
+        const own = (m) => { m.alphaToCoverage = true; m.transparent = false; o.material = m; mats.push(m); };
+        if (bead) {                                             // each bead owns its light, so a ping lights ONE bead
+          node = bead.node;
+          if (bead.kind === "PLATFORM") { platOf[node] = o; own(symbolMat(lights[node])); }   // the gold symbol — also locates the bead in world (echo endpoints)
+          else own(domeMat(lights[node], bead.kind));
         } else if (nm === "BASIN_SWITCH") {
-          // the gold hub button — its own gold material, hashed-alpha like the rest so it dissolves as part of the
-          // one-unit fade (the hub shell's opaque fragments depth-cull it, so it never ghosts through mid-fade).
-          const m = matGold.clone(); m.alphaToCoverage = true; m.transparent = false; o.material = m; basinMat = m;
-        } else {
-          o.material = Array.isArray(orig) ? orig.map((x) => cloneShared(x)) : cloneShared(orig);   // black resin / hub / cord: shared per bracelet
-          if (nm.indexOf("FB_CAP") === 0) node = nm === "FB_CAP" ? 0 : parseInt(nm.slice(6), 10);   // bead top half
-          else if (nm.indexOf("FB_BASE") === 0) node = nm === "FB_BASE" ? 0 : parseInt(nm.slice(7), 10);  // bead bottom half
-        }
+          basinMat = matBlack.clone(); basinMat.alphaToCoverage = true; basinMat.transparent = false; o.material = basinMat;
+        } else o.material = Array.isArray(orig) ? orig.map((x) => cloneShared(x)) : cloneShared(orig);   // hub / cord: shared per bracelet
         if (!isNaN(node)) (beadMeshes[node] || (beadMeshes[node] = [])).push({ mesh: o, base: o.position.clone() });
         if (nm.indexOf("HUB_") === 0 || nm === "BASIN_SWITCH") hubMeshes.push({ mesh: o, base: o.position.clone() });   // hub assembly → its own weighty settle bob on landing
         else if (o.userData.adjuster) threadMeshes.push({ mesh: o, base: o.position.clone() });                         // loose clasp thread → flops down + jiggles longer
@@ -687,13 +742,13 @@ async function init() {
           }
         }
       }
-      const ori = new THREE.Group(); ori.rotation.x = FLIP_X; ori.add(mc);
+      const ori = new THREE.Group(); ori.add(mc);
       const sp = new THREE.Group(); sp.add(ori);
       const pivot = new THREE.Group(); pivot.add(sp); gatherGroup.add(pivot);
       gSpin[i] = gTarget[i] = endSpin; gVel[i] = 0; gBuzz[i] = null; gSnapping[i] = false;
       const engMat = engraveHubName(mc, GATHER_NAME[i]);   // the name is etched into the hub's flat underside — part of the bracelet, turns with it
       if (engMat) mats.push(engMat);                      // …and fades with it
-      gatherInstances.push({ pivot, spin: sp, mc, beadMat, beadMeshes, platOf, mats, engMat, basinMat, hubMeshes, threadMeshes, threadStrands, threadBeads, bodyMat: matMap.get(matBlack) || null, _shakeNode: -1, _whipped: false });
+      gatherInstances.push({ pivot, spin: sp, mc, lights, beadMeshes, platOf, mats, engMat, basinMat, hubMeshes, threadMeshes, threadStrands, threadBeads, bodyMat: matMap.get(matBlack) || null, _shakeNode: -1, _whipped: false });
     }
     makeEchoCanvas();
     // all bracelets keep the same (uniform) facing; the BOTTOM row alone pitches up so its beads angle up, not down.
@@ -744,6 +799,7 @@ async function init() {
     // If p is ALREADY up in frame, don't yank it away and bring it back — just REFRESH its hold (hold it at full
     // presence and restart the dwell countdown). A re-tap then re-fires the ping/glow on the bracelet already here,
     // instead of a jarring fade-out/fade-in. Only a p that has faded (or nearly) steps up fresh from the background.
+    if (presenceEnv(idle - gCalled[p]) < 0.02) gRing[p] = false;   // its place is settled while it is out of sight, so nothing ever jumps
     gCalled[p] = (presenceEnv(idle - gCalled[p]) > 0.5) ? (idle - PRESENCE_IN) : idle;
   }
   // the directed ping: tap a bead on YOUR bracelet → THAT bead's person steps forward, spins to YOUR bead, lights + vibrates it.
@@ -757,7 +813,7 @@ async function init() {
     let staggered = 0;
     for (let j = 1; j < GATHER_N; j++) {
       if (j === owner) continue;
-      gCalled[j] = idle;                                        // all of them, together
+      gCalled[j] = idle; gRing[j] = true;                       // all of them, together
       gTarget[j] = gSpin[j] + angDelta(gSpin[j], frontAngleOf[ownNode]);
       gSnapping[j] = true;                                      // each turns YOUR bead to the front
       const d = 0.06 * staggered++;                             // a beat apart so it reads as a wave, not a blink
@@ -965,7 +1021,8 @@ async function init() {
     if (g < 0.9 || e >= 1) { echoSoundStop(); gEcho = null; return; }
     gatherGroup.updateMatrixWorld(true);
     const W = echoCanvas.clientWidth || 1, H = echoCanvas.clientHeight || 1;
-    if (!beadWorld(gatherInstances[gEcho.from], gEcho.sNode, _ew1) || !beadWorld(gatherInstances[gEcho.to], gEcho.rNode, _ew2)) return;
+    if (objectMode) { spin.updateMatrixWorld(true); model.localToWorld(_ew1.copy(beadAt[gEcho.sNode].pos).addScaledVector(beadAt[gEcho.sNode].out, 6 * MM)); }
+    if ((!objectMode && !beadWorld(gatherInstances[gEcho.from], gEcho.sNode, _ew1)) || !beadWorld(gatherInstances[gEcho.to], gEcho.rNode, _ew2)) return;
     _ep.copy(_ew1).project(camera); if (_ep.z >= 1) return; const sx = (_ep.x * 0.5 + 0.5) * W, sy = (-_ep.y * 0.5 + 0.5) * H;
     _ep.copy(_ew2).project(camera); if (_ep.z >= 1) return; const rx = (_ep.x * 0.5 + 0.5) * W, ry = (-_ep.y * 0.5 + 0.5) * H;
     echoCtx.setTransform(echoCanvas.width / W, 0, 0, echoCanvas.width / W, 0, 0);   // draw in CSS px (square dpr)
@@ -1014,9 +1071,9 @@ async function init() {
     if (objectMode && outro) { outro.style.opacity = "0"; outro.style.pointerEvents = "none"; }
     if (!objectMode && g > 0.0015 && outro) { const oo = clamp(1 - smooth(0.0, 0.18, g), 0, 1); outro.style.opacity = String(oo); outro.style.pointerEvents = oo > 0.5 ? "auto" : "none"; }
     let recvPres = 0;   // the strongest step-forward among the five receivers → the header yields + the frame opens
-    let recvUp = 0;
-    for (let j = 1; j < GATHER_N; j++) { const pj = presenceEnv(idle - gCalled[j]); recvPres = Math.max(recvPres, pj); if (pj > 0.02) recvUp++; }
-    const many = recvUp > 1;   // SOS: the whole circle at once, not one caller
+    let recvUp = 0, ringUp = false;
+    for (let j = 1; j < GATHER_N; j++) { const pj = presenceEnv(idle - gCalled[j]); recvPres = Math.max(recvPres, pj); if (pj > 0.02) { recvUp++; ringUp = ringUp || gRing[j]; } }
+    const many = objectMode ? ringUp : recvUp > 1;   // SOS: the whole circle at once, not one caller
     gRecvPres = recvPres; gManyUp = many;
     if (gConn) { gConn.pres = presenceEnv(idle - gCalled[gConn.p]); if (gConn.pres <= 0.001) gConn = null; }   // the bond lives while they're together
     if (gatherGuideEl) gatherGuideEl.style.opacity = objectMode ? "0" : String(clamp(smooth(0.42, 0.8, g) * (1 - recvPres), 0, 1));   // guide fades in as the bracelets settle, and yields when a receiver steps up top
@@ -1049,7 +1106,7 @@ async function init() {
     camera.getWorldDirection(_gfwd);                                                    // into the scene (away from camera) — depth axis
     const eIn = smooth(0.06, 0.7, g);
     const entr = objectMode ? 1 : eIn * eIn * (3 - 2 * eIn);          // the whole stage blooms in as g→1; object mode is already 'there'
-    const breathe = matGlow.emissiveIntensity;
+    if (objectMode) litBeads(beadLights, 0, 1);   // the hero bracelet answers a tap on the bead you touched
     for (let i = 0; i < GATHER_N; i++) {
       const inst = gatherInstances[i];
       // ping envelope, up front so the vibrate rides it: expire at 0.7s, half-sine pulse meanwhile
@@ -1082,11 +1139,12 @@ async function init() {
         if (portrait && many) { tU = Math.cos(th) * GATHER_RECV_V * 1.02; tR = Math.sin(th) * GATHER_RECV_H * 0.40; }
         else if (portrait) { tU = (Math.cos(th) >= 0 ? 1 : -1) * GATHER_RECV_UP; tR = 0; }
         else { tU = Math.cos(th) * GATHER_RECV_V; tR = Math.sin(th) * GATHER_RECV_H; }
+        if (objectMode) [tU, tR] = gRing[i] ? RING_AT[i] : [-PAIR_DROP, 0];
         // SUBTLE reveal — the bracelet was ALWAYS there; pressing just reveals it. NO travel: it holds its slot and
         // fades in (opacity == pres), with only a whisper of scale + a hair of depth. Never dragged in from afar.
         U = tU; R = tR;
         F = lerp(0.16, -GATHER_RECV_FWD, pres);                                          // a hair back → settles level
-        pivScale = lerp(GATHER_RECV_SCALE * 0.93, GATHER_RECV_SCALE, pres) * entr;
+        pivScale = (objectMode ? (gRing[i] ? RING_SCALE : 1) : GATHER_RECV_SCALE) * lerp(0.93, 1, pres) * entr;
       }
       const amp = GATHER_FLOAT * modelR * entr;                                          // barely-there float
       const uu = U * modelR * entr + Math.sin(idle * GATHER_FSPEED[i] + GATHER_FPHASE[i]) * amp;
@@ -1153,22 +1211,8 @@ async function init() {
           }
         }
       }
-      // which of THIS bracelet's beads is a live bond end (their bead on YOUR wrist, or your bead on THEIRS)?
-      const connNode = gConn ? (i === 0 ? gConn.sNode : (i === gConn.p ? gConn.rNode : -1)) : -1;
-      const connHue = gConn ? (i === 0 ? gConn.sHue : gConn.rHue) : 0;
-      // glow: lit beads breathe; a ping flares the reached bead; a live bond keeps BOTH ends glowing. EVERY glow is
-      // scaled by `pres` so it dims out in lock-step with the shell's opacity — the bracelet fades as ONE unit and no
-      // lit bead (or the platform behind it) ever lingers bright / blooms through a half-faded shell.
-      for (const node in inst.beadMat) {
-        const m = inst.beadMat[node];
-        const n = +node;
-        let ei;
-        if (bb && n === bb.node) { m.emissive.setHex(bb.hue); ei = (m.userData.lit ? breathe : 0) + 7 * pl; }
-        else if (n === connNode) { m.emissive.setHex(connHue); ei = (m.userData.lit ? breathe : 0) + 3.4 * gConn.pres; }   // the bond: steady glow while together
-        else if (m.userData.lit) { m.emissive.setHex(0xffb247); ei = breathe * (1 - 0.82 * pl); }
-        else { ei = 0; }
-        m.emissiveIntensity = ei * pres;
-      }
+      // every light scales by `pres`, so a bracelet fades in and out as ONE unit
+      litBeads(inst.lights, i, pres);
     }
     // point the coach at the ACTUAL front bead of the YOU bracelet (only while it's asking) — a halo lands right on it
     if (window.__coach && window.__coach.needTarget && gatherInstances.length) {
@@ -1189,12 +1233,14 @@ async function init() {
 
   function build() {
     orient.add(model);
-    const box = new THREE.Box3().setFromObject(model);
-    const c = box.getCenter(new THREE.Vector3());
-    model.position.sub(c);
+    // The file is already centred: beads and hub on the axis, the beads' own middle at y = 0. Size the
+    // piece on those; the cord tails hang lower and only matter for how far down it reaches.
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3(), all = new THREE.Box3(), one = new THREE.Box3();
+    model.traverse((o) => { if (!o.isMesh) return; one.setFromObject(o); all.union(one); if (!/^CORD_/.test(o.name)) box.union(one); });
     const size = box.getSize(new THREE.Vector3());
     modelR = Math.max(size.x, size.y, size.z) * 0.5;
-    modelHalfY = size.y * 0.5;                        // canonical, measured before any staging touches the piece
+    modelHalfY = -all.min.y;                          // how far below its middle the piece hangs
     // The piece's real radius about the spin axis, measured HERE and cached forever: at this
     // moment the model is centred and nothing else exists yet (no cut caps, no laser rig, no
     // reveal staging), which is what made every later measurement unreliable. modelR alone is
@@ -1202,7 +1248,6 @@ async function init() {
     // case sized on modelR let the piece poke through the glass.
     let rr2 = 0;
     const _mv = new THREE.Vector3();
-    model.updateMatrixWorld(true);
     model.traverse((o) => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
       const pa = o.geometry.attributes.position;
@@ -1293,7 +1338,7 @@ async function init() {
     // the render (beads go wide). Matching the buffer aspect to the display box keeps spheres round.
     const w = canvas.clientWidth || section.clientWidth || window.innerWidth || 1280;
     const h = canvas.clientHeight || window.innerHeight || 800;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); measureSeat(w, h); measureCase(true); camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix();
     composer.setSize(w, h);
     if (coarse && bloomPass) bloomPass.setSize(Math.max(1, Math.round(w * 0.6)), Math.max(1, Math.round(h * 0.6)));   // bloom is a mip blur — 0.6x is invisible and saves a real pass on phones
     if (volSmoke) { const dbs = renderer.getDrawingBufferSize(new THREE.Vector2()); volSmoke.setSize(dbs.x, dbs.y); }
@@ -1320,6 +1365,9 @@ async function init() {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.7, 0.86); // soft gold glints
   bloomPass = bloom;
+  /* Out of the box this pass adds alpha as well as light to every empty pixel, which laid a gray film
+     over the page behind the canvas. Keep the light, leave the alpha alone. */
+  Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -1487,17 +1535,6 @@ async function init() {
     let spinY = SPIN_PHASE + anim * TAU * SPIN_TURNS;
     if (settle > 0) { let dd = endSpin - spinY; dd = ((dd + Math.PI) % TAU + TAU) % TAU - Math.PI; spinY += dd * settle; }   // ease to hub-at-back
     spin.rotation.y = inObject ? objTurn : spinY;   // the object phase owns its turn (set just above); the timeline owns it everywhere else
-    const f = boxMode ? 1 : Math.min(1, anim * 1.8);   // trace draws with the bead scroll — but the DESIGNER always shows the COMPLETE piece
-    if (cordMesh) {
-      cordMesh.geometry.setDrawRange(0, Math.floor(cordTotal * f));
-      if (cordTip && cordCurve) {                    // rounded tip caps the growing end (and the far hub end at full trace)
-        cordTip.visible = f > 0.004;
-        cordTip.position.copy(cordCurve.getPointAt(Math.min(f, 1)));
-        if (cordStart) cordStart.visible = f > 0.004;
-      }
-    }
-    if (braidB) { const n = Math.floor(braidTotal * f); braidB.geometry.setDrawRange(0, n); braidC.geometry.setDrawRange(0, n); }
-    matGlow.emissiveIntensity = 2.0 + 0.45 * (filmLock ? 0.5 : 0.5 + 0.5 * Math.sin(idle * 0.55));   // LED breathing, toned down (2.0..2.45); mid-frozen for film capture
     matLED.emissiveIntensity = 3.4 + 0.7 * (filmLock ? 0.5 : 0.5 + 0.5 * Math.sin(idle * 0.6));      // the exploded bead's small PCB LED breathes (3.4..4.1)
     // GRAVITY DROP: the cluster free-falls from the hero "table" (y=0) to the how-it-works one (y=-DROP_DIST), then one
     // weighty rebound. The camera follows DOWN but LAGS, so the fall reads on screen before it settles centred.
@@ -1518,7 +1555,6 @@ async function init() {
       rv._prevE = rv._e;
       updateExplode(rv, rv._e);
     }
-    updateHubLabels(hubAsm ? hubAsm._e : 0);
     updateBeadLabels(beadAsm ? beadAsm._e : 0);
     // The object phase owns its own turn (objTurn, idle-clocked), so the scroll timeline's `anim`
     // is pinned there and the words would never fire. Convert the live turn back into the same
@@ -1574,6 +1610,10 @@ async function init() {
       // the model finished loading.
       if (pendingBox && !boxMode && !section.classList.contains("no3d")) {
         pendingBox = false;
+        // Opened from its own link, nothing has aimed the camera yet: it still sits at the middle of the
+        // ring, and the flight set off from there (one bead filling the screen). Two hero passes first (the
+        // second knows it is the opening view), so it starts where a tap starts: on top of the still.
+        if (!camera.position.lengthSq()) { update(progress); update(progress); }
         enterBox();
         lockScroll();
       }
@@ -1642,19 +1682,14 @@ async function init() {
     if (inView && !heroSeen) { heroSeen = true; while (seenQueue.length) seenQueue.shift()(); }
   }, { threshold: 0, rootMargin: "0px 0px -1px 0px" }).observe(section);
   resize();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);   // the headline's width decides where the piece sits
 
   // ---- gather interaction: drag a bracelet to spin it; tap it to light up + buzz (only once gathered) ----
   const gRay = new THREE.Raycaster();
   // a fat fingertip rarely lands pixel-perfect on YOU's mesh; sample a small cross so a near-miss still registers.
   // which bead node a mesh belongs to (its cap / base / symbol-disc are all named "<part><node>", node 0 unsuffixed)
-  const beadNodeOf = (o) => {
-    const nm = o.name || "";
-    if (nm.indexOf("PLATFORM") === 0) return nm === "PLATFORM" ? 0 : parseInt(nm.slice(8), 10);
-    if (nm.indexOf("FB_CAP") === 0)  return nm === "FB_CAP"  ? 0 : parseInt(nm.slice(6), 10);
-    if (nm.indexOf("FB_BASE") === 0) return nm === "FB_BASE" ? 0 : parseInt(nm.slice(7), 10);
-    return -1;
-  };
-  // the gold hub button is its own mesh — a press there is not a bead press, it is the SOS
+  const beadNodeOf = (o) => { const b = beadPart(o.name); return b ? b.node : -1; };
+  // the hub button — a press there is not a bead press, it is the SOS
   const isHubButton = (o) => /^(BASIN_SWITCH|HUB_TOP)/.test(o.name || "");
   // the person a tapped bead reaches: a friend bead → that friend; the "You"/symbolic beads or a between-beads tap → nearest friend
   const personForTap = (node) => { const p = (node >= 0) ? PERSON_OF_NODE[node] : undefined; return (p != null && p > 0) ? p : frontFriend(); };
@@ -1680,7 +1715,7 @@ async function init() {
       let hit = null; for (const h of hits) { if (h.object.visible) { hit = h; break; } }   // skip the hidden internals
       if (!hit) continue;
       youHit = true;
-      if (isHubButton(hit.object)) return { i: 0, node: -1, hub: true };   // the gold button → SOS
+      if (isHubButton(hit.object)) return { i: 0, node: -1, hub: true };   // the hub → SOS
       const node = beadNodeOf(hit.object);
       if (node >= 0) return { i: 0, node };   // landed on a specific bead of YOU
     }
@@ -1734,71 +1769,95 @@ async function init() {
   // matte Akoma_4E look: deep matte-black resin + warm gold (no glossy clearcoat)
   const matBlack = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, roughness: 0.82, metalness: 0.0, clearcoat: 0.0, envMapIntensity: 0.2 });
   const matGold = new THREE.MeshStandardMaterial({ color: 0xFFC928, roughness: 0.36, metalness: 1.0, envMapIntensity: 0.6 });
-  // the platform behind each lit bead's symbol: a bright warm-gold EMISSIVE so the internal LED reads as light
-  // through the symbol cut-throughs — a genuinely BACKLIT symbol. The bloom pass turns the lit symbol into a soft
-  // halo. Low metalness so it reads as a glowing light source, not shiny metal. Breathed gently in update().
-  const matGlow = new THREE.MeshStandardMaterial({ color: 0xffd089, emissive: 0xffb247, emissiveIntensity: 2.3, roughness: 0.5, metalness: 0.15,
-    // the plate hugs the shell's inner wall: bias its depth back a hair so grazing-angle depth
-    // ties resolve to the SHELL — without this, phones showed the glow speckling through the
-    // closed bead ("it leaks"). Clones (boxPlatMat) inherit the offset.
-    polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
-  // the gold CAPACITIVE TOUCH / backlight plate inside each bead. In the explode it's a flat disc seen near edge-on
-  // from the low camera, so a plain gold finish barely reads — instead it GLOWS warm gold (the "touch it, it answers
-  // in light" moment made literal), which stays unmistakable at any angle and blooms softly.
-  const matPlate = new THREE.MeshStandardMaterial({ color: 0xffcf7a, emissive: 0xffb24a, emissiveIntensity: 2.2, roughness: 0.4, metalness: 0.55 });
-  // the gold capacitive ELECTRODE plate — a passive touch pad, NOT a light source.
-  // Satin warm gold with lower metalness so it catches the key light and reads as a
-  // gold surface at the low camera angle (rather than a dark mirror). The glow comes
-  // from the LED on the PCB, not from this plate.
-  const matElectrode = new THREE.MeshStandardMaterial({ color: 0xdcb35f, roughness: 0.46, metalness: 0.4, envMapIntensity: 0.7 });
+  /* ONE LIGHT PER BEAD, INSIDE IT. When a real bead lights, the whole dome takes the colour —
+     brightest around the symbol, deeper round the sides — and the gold symbol shines in the middle.
+     So the light is worked out on the dome itself; it is never a disc or a halo laid over the bead.
+     A light is { tint, k } shared by that bead's dome, base and symbol. k: 0 = plain matte black, 1 = lit.
+     Never leave a dome half lit at rest: low orange on black reads as brown, not as light. */
+  const WARM = 0xffa935, WHITE = new THREE.Color(0xffffff), OUTWARD = new THREE.Vector3(0, 0, 1);
+  const LIT_BEADS = 6;                 // the first six from the USB end; the last two are plain
+  const SYM_REST = 0.35;               // the gold of those six keeps a low gleam
+  const FRONT_GLOW = 0.8;              // the bead facing you is lit; the light passes on as the piece turns
+  const beadAt = [];                   // node -> { pos, quat, out, front }: the bead's centre, the way its symbol faces, and the turn that faces it to you
+  const newLight = (node) => ({ node, rest: node < LIT_BEADS ? SYM_REST : 0, tint: { value: new THREE.Color(WARM) }, k: { value: 0 }, sym: null });
+  const beadLights = [0, 1, 2, 3, 4, 5, 6, 7].map(newLight);
+  const restHue = new Array(8).fill(WARM);   // each bead's own colour: warm until the visitor designs theirs
+  const beadPart = (nm) => { const m = /^(FB_CAP|FB_BASE|PLATFORM)(\d*)/.exec(nm || ""); return m ? { kind: m[1], node: +(m[2] || 0) } : null; };
+  function domeMat(light, kind) {
+    // which way "out through the symbol" points in that mesh's own frame: caps are modelled in place,
+    // the eight bases are one shared part, and a cut cap is built facing +Z
+    const at = kind === "CUT" ? null : beadAt[kind === "FB_BASE" ? 0 : light.node], face = at ? at.out : OUTWARD;
+    const m = matBlack.clone(), own = { uTint: light.tint, uLit: light.k, uFace: { value: face }, uGain: { value: kind === "FB_BASE" ? 0.5 : 1 },
+      uMid: { value: at ? at.pos : new THREE.Vector3() }, uRim: { value: 7.5 * (at ? 0.1235 : 1) } };   // its middle and its 7.5 mm radius (a cut cap is in millimetres; the rest in hero units, see MM)
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, own);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vDomeN, vDomeP;")
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvDomeN = objectNormal; vDomeP = position;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uTint, uFace, uMid;\nuniform float uLit, uGain, uRim;\nvarying vec3 vDomeN, vDomeP;")
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          float lit = uLit * uGain;
+          if (lit > 0.001) {
+            float facing = dot(normalize(vDomeN), uFace);
+            float toEye = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+            // the light opens out from the symbol as it comes up, and deepens where it crosses more resin
+            // (out from the middle too: the crown is nearly flat, and seen head-on it read as a flat disc)
+            vec3 off = vDomeP - uMid; off -= dot(off, uFace) * uFace;
+            float side = min(length(off) / uRim, 1.0);
+            float core = pow(smoothstep(-1.0, 1.0, facing), mix(12.0, 2.1, lit)) * (0.7 + 0.3 * toEye) * (1.0 - 0.6 * side * side);
+            vec3 through = pow(uTint, vec3(1.0 + 1.3 * (1.0 - core)));
+            diffuseColor.rgb *= 1.0 - clamp(lit, 0.0, 1.0);
+            // near-white light has no colour to deepen into, so it is held lower or the symbol drowns in it
+            float pale = smoothstep(0.35, 0.65, min(uTint.r, min(uTint.g, uTint.b)));
+            totalEmissiveRadiance += through * lit * core * mix(0.95, 0.62, pale);
+          }`);
+    };
+    return m;
+  }
+  const symbolMat = (light) => (light.sym = matGold.clone());
+  // the visitor's own bracelet: every dome shares one shell colour, so a colourway reaches all of them
+  const shellDome = (light, kind) => { const m = domeMat(light, kind); m.color = matBlack.color; return m; };
+  const _hue = new THREE.Color();
+  function setLight(L, k, fade = 1) {  // L.tint is set by the caller
+    L.k.value = k * fade;
+    if (L.sym) { L.sym.emissive.copy(L.tint.value).lerp(WHITE, 0.6 * k); L.sym.emissiveIntensity = (L.rest + 2.6 * k) * fade; }
+  }
+  /* What bracelet i's lights are doing: the bead facing you is lit, the bead you reach comes fully
+     alight in that person's colour, and while the two of you are together only those two ends are lit. */
+  function litBeads(lights, i, fade) {
+    const b = gBuzz[i], pl = b ? Math.sin(Math.min((idle - b.t0) / 0.7, 1) * Math.PI) : 0;
+    // which bead stays lit while you are together: theirs on yours, yours on theirs — and yours on everyone's, on SOS
+    const sos = i > 0 && !gConn && gRing[i];
+    const held = sos ? GATHER_NODE[0] : gConn ? (i === 0 ? gConn.sNode : (i === gConn.p ? gConn.rNode : -1)) : -1, bond = held < 0 ? 0 : sos ? fade : gConn.pres;
+    const turn = lights === beadLights ? spin.rotation.y : gSpin[i];
+    for (let n = 0; n < 8; n++) {
+      let face = n < LIT_BEADS ? FRONT_GLOW * (1 - smooth(0.1, 0.31, Math.abs(angDelta(turn, beadAt[n].front)))) : 0;   // beads sit 0.62 rad apart, so one is out before the next comes on
+      if (n !== held) face *= 1 - Math.max(pl, bond);
+      if (lights === beadLights && n === EXPLODE_NODE) face *= 1 - beadOpen;
+      const tint = lights[n].tint.value.set(i === 0 ? restHue[n] : WARM), ping = b && n === b.node ? pl : 0;
+      if (n === held) tint.lerp(_hue.set(sos ? GATHER_HUE[0] : i === 0 ? gConn.sHue : gConn.rHue), bond);
+      if (ping) tint.lerp(_hue.set(b.hue), ping);
+      setLight(lights[n], Math.max(face, ping, n === held ? FRONT_GLOW * bond : 0), fade);
+    }
+  }
   // the PCB's indicator LED — THIS is the actual light source. Bright warm emissive that
-  // blooms; breathed gently in update() like the backlit symbols.
+  // blooms; breathed gently in update().
   const matLED = new THREE.MeshStandardMaterial({ color: 0xfff1d4, emissive: 0xffb24a, emissiveIntensity: 3.2, roughness: 0.4, metalness: 0.0 });
   const matMetal = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.46, metalness: 0.55, envMapIntensity: 0.35 });
-  const remap = (m) => { const mm = (m && m.metalness !== undefined) ? m.metalness : 0; return mm > 0.8 ? matGold : (mm > 0.3 ? matMetal : matBlack); };
 
-  // ---- black macramé cord — REAL path traced from the Fusion-threaded cord ("Body13" in
-  // makoma_threaded). Centerline extracted in Blender; closed loop through all 8 bead
-  // bus-holes and the hub, in the same gltf frame as bracelet_threaded.glb so it threads
-  // exactly. Radius matched to the Ø2.6 mm bus-holes (≈0.13 model units, ~0.0966 u/mm). ----
-  const CORD_PATH = [
-    [-1.7119,0.0008,0.7003], [-1.8506,0.0008,0.7424], [-2.1044,0.0012,0.6781], [-2.3372,0.0012,0.6510],
-    [-2.6085,0.0015,0.5994], [-2.7991,0.0011,0.6523], [-3.0102,0.0010,0.7046], [-3.2010,0.0010,0.7889],
-    [-3.3715,0.0010,0.8970], [-3.5664,0.0011,1.0803], [-3.7252,0.0010,1.2955], [-3.8493,0.0010,1.5199],
-    [-3.8916,0.0010,1.7126], [-3.9518,0.0016,1.8646], [-3.9752,0.0016,2.1147], [-4.0022,0.0016,2.3738],
-    [-3.9935,0.0011,2.6689], [-4.0045,0.0011,2.8668], [-4.0096,0.0011,3.0347], [-3.9980,0.0011,3.2275],
-    [-3.9695,0.0011,3.4154], [-3.9281,0.0011,3.5957], [-3.8784,0.0011,3.7559], [-3.8317,0.0012,3.9302],
-    [-3.7848,0.0011,4.1126], [-3.7429,0.0011,4.2946], [-3.6921,0.0011,4.4776], [-3.6271,0.0011,4.6523],
-    [-3.5445,0.0011,4.8020], [-3.4385,0.0011,4.9321], [-3.2908,0.0008,5.0453], [-3.1627,0.0009,5.1581],
-    [-3.0520,0.0010,5.2678], [-2.9713,0.0014,5.3795], [-2.8451,0.0013,5.4899], [-2.6678,0.0012,5.6351],
-    [-2.4474,0.0011,5.8093], [-2.1852,0.0008,5.9802], [-1.9883,0.0009,6.1086], [-1.8311,0.0009,6.1963],
-    [-1.7300,0.0013,6.2659], [-1.5960,0.0013,6.3207], [-1.4296,0.0010,6.3218], [-1.2796,0.0012,6.3307],
-    [-1.1311,0.0012,6.3322], [-0.9903,0.0012,6.3314], [-0.8740,0.0015,6.3644], [-0.7128,0.0011,6.3189],
-    [-0.6164,0.0018,6.3731], [-0.4287,0.0012,6.3321], [-0.2197,0.0015,6.3592], [0.1012,0.0012,6.3231],
-    [0.3952,0.0012,6.3169], [0.6390,0.0015,6.3406], [0.7720,0.0011,6.3031], [0.9038,0.0011,6.3022],
-    [1.0484,0.0012,6.3094], [1.1919,0.0012,6.3112], [1.3959,0.0013,6.3270], [1.5736,0.0010,6.2973],
-    [1.8094,0.0013,6.3252], [1.9733,0.0012,6.2974], [2.1445,0.0012,6.2679], [2.3150,0.0011,6.2223],
-    [2.4626,0.0010,6.1568], [2.5953,0.0010,6.0800], [2.7198,0.0011,5.9753], [2.8925,0.0018,5.8693],
-    [2.9815,0.0015,5.7453], [3.1378,0.0015,5.5805], [3.2864,0.0011,5.4145], [3.4791,0.0015,5.2431],
-    [3.5657,0.0012,5.1246], [3.6271,0.0009,4.9932], [3.7065,0.0008,4.8418], [3.7886,0.0012,4.6456],
-    [3.8358,0.0012,4.4043], [3.8821,0.0012,4.1357], [3.9332,0.0012,3.8603], [3.9773,0.0011,3.5738],
-    [4.0026,0.0011,3.3162], [4.0085,0.0011,3.0832], [4.0333,0.0015,2.8628], [4.0112,0.0014,2.6810],
-    [3.9953,0.0014,2.4908], [3.9442,0.0010,2.2894], [3.9372,0.0014,2.0114], [3.9061,0.0012,1.7652],
-    [3.8675,0.0012,1.5483], [3.7644,0.0007,1.3764], [3.6701,0.0009,1.2083], [3.5353,0.0009,1.0736],
-    [3.3907,0.0012,0.9705], [3.1797,0.0011,0.8910], [2.9453,0.0011,0.8466], [2.7233,0.0012,0.8153],
-    [2.5062,0.0013,0.7958], [2.3093,0.0013,0.7715], [2.1000,0.0009,0.7834], [1.9191,0.0008,0.7831],
-    [1.7583,0.0009,0.7640], [0.6052,0.0009,0.7123], [-0.5427,0.0009,0.6946],
-  ];
+  // ---- the cord. Real CAD geometry, knotted tight between the beads, in bracelet_pilot.glb.
+  // Its UVs run round the cord (u, 0..1) and along it in millimetres (v). ----
   const tl = new THREE.TextureLoader();
   const cordNormal = tl.load("assets/textures/cord_normal.png");
   const cordRough = tl.load("assets/textures/cord_rough.png");
-  [cordNormal, cordRough].forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(120, 2); });
+  [cordNormal, cordRough].forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 0.3); });
   cordNormal.colorSpace = THREE.NoColorSpace;
-  const matCord = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2, normalMap: cordNormal, normalScale: new THREE.Vector2(0.8, 0.8), roughnessMap: cordRough, side: THREE.DoubleSide });
+  const matCord = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2, normalMap: cordNormal, normalScale: new THREE.Vector2(0.85, 0.85), roughnessMap: cordRough });
   // ---- THE DYE BATH: a cord colour change is not a manufacturing event, it's a dipping.
   // A wetting front sweeps across the piece (screen-right → left, frozen at click time and
-  // then carried along by the turntable) and every cord element — bus cord, the braid
-  // wrapping each bead, both clasp tails and their knots — shares this one material, so the
+  // then carried along by the turntable) and every cord element — the core, the belts round
+  // each bead, the knots and both tails — shares this one material, so the
   // colour arrives progressively everywhere the cord goes. Three cues sell liquid over wipe:
   // a ragged per-strand front, a darker/glossier saturated band right behind it, and
   // capillary easing (√t — fast in, slowing as it climbs). Injected into the standard
@@ -1814,7 +1873,7 @@ async function init() {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vDyeWP;\nvarying vec2 vDyeUv;")
       .replace("#include <begin_vertex>",
-        "#include <begin_vertex>\nvDyeWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDyeUv = uv;");
+        "#include <begin_vertex>\nvDyeWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDyeUv = vec2(uv.y * 0.05, uv.x);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
         uniform float uDyeOn, uDyeFront, uDyeBand;
@@ -1856,221 +1915,29 @@ async function init() {
     dyeU.uDyeFront.value = R - p * 2.0 * R;               // +R (all dry) → −R (all dyed)
     if (T > DYE_DUR + 0.3) { dyeT0 = null; dyeU.uDyeOn.value = 0; }
   }
-  let cordMesh = null, cordTotal = 0, cordCurve = null, cordTip = null, cordStart = null;
-  let cordEndL = null, cordEndR = null;   // the two cord ends at the hub (model space) = the bus-hole axis
-  let CORD_RAD = 0.2;  // core cord — fattened from the Ø2.8 mm path so it fully backs the sennit (no see-through
-                       // gaps between the braid coils): the sennit/wraps read as a SOLID rope, not a hollow coil.
-  function buildCord() {
-    if (cordMesh) { model.remove(cordMesh); cordMesh.geometry.dispose(); cordMesh = null; }
-    // drop the last 2 points (they cut ACROSS the hub) and run OPEN — the cord ends at the hub on both sides
-    // instead of looping straight through it. Then EXTEND each end along its tangent so it embeds INTO the hub
-    // wall (the thread fuses into the hub instead of floating in front of it).
-    const raw = CORD_PATH.slice(0, 101).map((p) => new THREE.Vector3(p[0], p[1], p[2]));
-    const n = raw.length, CORD_EMBED = 0.5;
-    const pL = raw[0].clone().addScaledVector(raw[0].clone().sub(raw[1]).normalize(), CORD_EMBED);
-    const pR = raw[n - 1].clone().addScaledVector(raw[n - 1].clone().sub(raw[n - 2]).normalize(), CORD_EMBED);
-    cordEndL = pL.clone(); cordEndR = pR.clone();   // remember the hub entries for the settle rotation
-    const pts = [pL, ...raw, pR];
-    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-    const geo = new THREE.TubeGeometry(curve, 760, CORD_RAD, 12, false);
-    cordMesh = new THREE.Mesh(geo, matCord); cordMesh.castShadow = true; cordMesh.receiveShadow = true;
-    cordTotal = geo.index ? geo.index.count : geo.attributes.position.count;
-    geo.setDrawRange(0, Math.floor(cordTotal * Math.min(1, progress * 1.8)));
-    model.add(cordMesh);
-    cordCurve = curve;
-    if (cordTip) { model.remove(cordTip); cordTip.geometry.dispose(); }
-    if (cordStart) { model.remove(cordStart); cordStart.geometry.dispose(); }
-    cordTip = new THREE.Mesh(new THREE.SphereGeometry(CORD_RAD, 16, 12), matCord);
-    cordTip.castShadow = true; cordTip.receiveShadow = true; model.add(cordTip);
-    cordStart = new THREE.Mesh(new THREE.SphereGeometry(CORD_RAD, 16, 12), matCord);
-    cordStart.castShadow = true; cordStart.receiveShadow = true;
-    cordStart.position.copy(curve.getPointAt(0)); model.add(cordStart);   // cap the hub end too
-  }
-
-  // ---- adjustable macramé closure: the real Shamballa sliding clasp — two cord tails leaving the BACK of the hub,
-  //      each cinched by a wrapped sennit knot, then a smoky-quartz bead, ending in a small knot bead. Built INTO
-  //      `model` (children) so it clones into the gather cluster and rides every spin/settle like the rest. ----
-  let adjusters = null;
-  function buildAdjusters() {
-    if (adjusters) { model.remove(adjusters); adjusters = null; }
-    adjusters = new THREE.Group(); adjusters.name = "ADJUSTERS";
-    const V = (x, y, z) => new THREE.Vector3(x, y, z);
-    // a 3-strand twisted rope along `curve` — reads as a braided macramé cord (a smooth tube reads as plastic).
-    // Strands are offset tubes revolving around the centreline via the curve's own Frenet frames.
-    const rope = (curve, segs, strandR, offR, turns) => {
-      const g = new THREE.Group();
-      const frames = curve.computeFrenetFrames(segs, false);
-      for (let s = 0; s < 3; s++) {
-        const phase = s * TAU / 3, pts = [];
-        for (let i = 0; i <= segs; i++) {
-          const t = i / segs, ang = phase + t * turns * TAU;
-          const p = curve.getPointAt(t);
-          pts.push(p.addScaledVector(frames.normals[i], Math.cos(ang) * offR).addScaledVector(frames.binormals[i], Math.sin(ang) * offR));
-        }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "catmullrom"), segs, strandR, 8, false), matCord));
-      }
-      g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-      return g;
-    };
-    // Each tail is the SAME cord continuing: it threads out of the hub right BELOW the main bus cord, at the SAME Z
-    // (in line), embedded through the side wall like the main cord, then hangs straight down (+Y = world-down),
-    // drifting only slightly outward to clear the hub. A dark end bead caps the free tip.
-    for (const sign of [-1, 1]) {
-      const main = (sign < 0 ? cordEndL : cordEndR);   // this side's main bus-cord hub entry
-      const z0 = main.z;                               // IN LINE with the main cord in Z
-      const embed = V(sign * 1.12, 0.30, z0);          // starts INSIDE the hub (occluded) — threaded through the wall
-      const mouth = V(sign * 1.50, 0.36, z0);          // emerges from the side wall, right below the main cord
-      const p1 = V(sign * 1.70, 0.82, z0);             // hangs down, drifting a touch outward to clear the hub
-      const pq = V(sign * 1.86, 1.30, z0);             // smoky-quartz slider
-      const pe = V(sign * 1.95, 1.72, z0);             // end knot bead at the tip
-      const curve = new THREE.CatmullRomCurve3([embed, mouth, p1, pq, pe], false, "centripetal");
-      adjusters.add(rope(curve, 100, 0.062, 0.055, 4));
-      // slider bead + end knot in the CORD material — any accent colour here (the old amber
-      // "smoky quartz" + black knot) read as a glitch at the tail tip against coloured shells
-      const q = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), matCord); q.position.copy(pq); q.castShadow = true; adjusters.add(q);
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), matCord); e.position.copy(pe); e.castShadow = e.receiveShadow = true; adjusters.add(e);
-    }
-    adjusters.traverse((o) => { if (o.isMesh) o.userData.adjuster = true; });   // tagged so the clasp tails can be treated as part of the hub
-    model.add(adjusters);
-  }
-
-  // ---- second cord: the Shamballa macramé braid (two working cords B & C) wrapping the main cord,
-  //      weaving over the top / under the bottom belt grooves of the beads. Traced in sync with the main cord. ----
-  let braidB = null, braidC = null, braidTotal = 0;
-  // founder-tuned tight dense sennit (the run BETWEEN beads):
-  let BRAID_R = 0.19, BRAID_FREQ = 69, BRAID_RAD = 0.065, BRAID_OVER = 0.18, BRAID_K = 3.0;
-  // bead-wrap: at each bead the two working cords leave the sennit and ride the bead's REAL top/bottom belt
-  // grooves (extracted from the founder's Fusion groove pipes), then resume the sennit.
-  let BEAD_RGROW = 0.03, BEAD_BLEND = 0.22, BEAD_ON = 1;   // wrap radius grown past the groove floor · arc->sennit blend width near the bead's side · on/off
-  // the 8 Adinkra bead centres in the cord/glTF frame (vertex-density-along-cord over bracelet_threaded.glb;
-  // each sits ON the cord — the hub/closure region is correctly excluded).
-  const BEAD_CENTERS = [   // full-bead geometric centres (base+cap+platform) = the belt-groove centres
-    [-3.9372, 0.0, 2.2015], [3.9402, 0.0, 2.2948], [3.8848, 0.0, 4.0827], [3.0354, -0.0007, 5.6426],
-    [1.25, 0.0, 6.3], [-0.7849, 0.0, 6.317], [-2.6822, 0.0, 5.5997], [-3.8073, 0.0, 4.0195],
-  ];
-  // the REAL top/bottom belt-groove centrelines per bead, from the founder's Fusion groove pipes
-  // (makoma_threaded), in the cord/glTF frame. Each runs PARALLEL to the cord through the bead, arcing up to
-  // the bead's top (~0.70) and down to ~0.52 at the bus-hole ends.
-  const BEAD_PIPES = [
-    { top: [[-3.895,0.520,1.723],[-3.901,0.564,1.790],[-3.911,0.627,1.905],[-3.924,0.678,2.051],[-3.937,0.696,2.202],[-3.950,0.678,2.353],[-3.963,0.627,2.499],[-3.973,0.564,2.613],[-3.979,0.520,2.681]],
-      bot: [[-3.979,-0.517,2.685],[-3.973,-0.561,2.617],[-3.963,-0.626,2.501],[-3.950,-0.678,2.353],[-3.937,-0.696,2.202],[-3.924,-0.678,2.051],[-3.911,-0.626,1.903],[-3.901,-0.561,1.786],[-3.895,-0.517,1.719]] },
-    { top: [[3.898,0.517,1.812],[3.904,0.561,1.879],[3.914,0.626,1.996],[3.927,0.678,2.143],[3.940,0.696,2.295],[3.953,0.678,2.446],[3.966,0.626,2.593],[3.977,0.561,2.710],[3.982,0.517,2.777]],
-      bot: [[3.982,-0.520,2.774],[3.976,-0.564,2.706],[3.966,-0.627,2.591],[3.953,-0.678,2.445],[3.940,-0.696,2.295],[3.927,-0.678,2.144],[3.914,-0.627,1.998],[3.904,-0.564,1.883],[3.898,-0.520,1.815]] },
-    { top: [[3.969,0.517,3.606],[3.957,0.561,3.672],[3.937,0.626,3.788],[3.911,0.678,3.934],[3.885,0.696,4.083],[3.858,0.678,4.232],[3.833,0.626,4.378],[3.812,0.561,4.494],[3.801,0.517,4.560]],
-      bot: [[3.801,-0.520,4.557],[3.813,-0.564,4.490],[3.833,-0.627,4.376],[3.859,-0.678,4.232],[3.885,-0.696,4.083],[3.911,-0.678,3.934],[3.937,-0.627,3.790],[3.957,-0.564,3.676],[3.968,-0.520,3.609]] },
-    { top: [[3.380,0.516,5.298],[3.332,0.559,5.346],[3.248,0.625,5.430],[3.143,0.679,5.535],[3.035,0.696,5.643],[2.928,0.679,5.750],[2.822,0.625,5.856],[2.738,0.559,5.940],[2.691,0.516,5.987]],
-      bot: [[2.695,-0.520,5.983],[2.743,-0.564,5.935],[2.825,-0.627,5.853],[2.928,-0.678,5.750],[3.035,-0.695,5.643],[3.142,-0.678,5.536],[3.246,-0.627,5.432],[3.327,-0.564,5.351],[3.375,-0.520,5.303]] },
-    { top: [[1.731,0.520,6.300],[1.663,0.564,6.300],[1.548,0.627,6.300],[1.401,0.678,6.300],[1.250,0.696,6.300],[1.099,0.678,6.300],[0.952,0.627,6.300],[0.837,0.564,6.300],[0.769,0.520,6.300]],
-      bot: [[0.766,-0.517,6.300],[0.833,-0.561,6.300],[0.950,-0.626,6.300],[1.098,-0.678,6.300],[1.250,-0.696,6.300],[1.402,-0.678,6.300],[1.550,-0.626,6.300],[1.667,-0.561,6.300],[1.734,-0.517,6.300]] },
-    { top: [[-0.304,0.520,6.317],[-0.372,0.564,6.317],[-0.487,0.627,6.317],[-0.633,0.678,6.317],[-0.785,0.696,6.317],[-0.936,0.678,6.317],[-1.083,0.627,6.317],[-1.198,0.564,6.317],[-1.266,0.520,6.317]],
-      bot: [[-1.269,-0.517,6.317],[-1.202,-0.561,6.317],[-1.085,-0.626,6.317],[-0.937,-0.678,6.317],[-0.785,-0.696,6.317],[-0.633,-0.678,6.317],[-0.485,-0.626,6.317],[-0.368,-0.561,6.317],[-0.300,-0.517,6.317]] },
-    { top: [[-2.313,0.520,5.909],[-2.365,0.564,5.865],[-2.454,0.627,5.791],[-2.566,0.678,5.697],[-2.682,0.696,5.600],[-2.798,0.678,5.502],[-2.910,0.627,5.408],[-2.998,0.564,5.334],[-3.050,0.520,5.291]],
-      bot: [[-3.055,-0.515,5.287],[-3.004,-0.558,5.330],[-2.912,-0.625,5.406],[-2.798,-0.678,5.502],[-2.682,-0.696,5.600],[-2.565,-0.678,5.697],[-2.451,-0.625,5.793],[-2.360,-0.558,5.870],[-2.309,-0.515,5.913]] },
-    { top: [[-3.683,0.520,4.485],[-3.700,0.564,4.419],[-3.730,0.627,4.307],[-3.768,0.678,4.166],[-3.807,0.696,4.020],[-3.846,0.678,3.874],[-3.884,0.627,3.732],[-3.914,0.564,3.621],[-3.932,0.520,3.555]],
-      bot: [[-3.933,-0.515,3.549],[-3.916,-0.558,3.614],[-3.885,-0.625,3.729],[-3.847,-0.678,3.873],[-3.807,-0.696,4.020],[-3.768,-0.678,4.167],[-3.729,-0.625,4.311],[-3.699,-0.558,4.426],[-3.681,-0.515,4.490]] },
-  ];
-  function buildBraid() {
-    for (const m of [braidB, braidC]) if (m) { model.remove(m); m.geometry.dispose(); }
-    braidB = braidC = null;
-    if (!cordCurve) return;
-    const N = 2000, up = new THREE.Vector3(0, 1, 0);
-    const total = cordCurve.getLength() || 1;
-    const THETA_END = Math.PI / 2;   // sweep each groove from its crown (0) down to the bead's side (±90°)
-    // per bead: cord-t at its centre + a frame FITTED TO THE USER'S PIPE POINTS for each groove — centre O (the
-    // bead centre, verified to be the groove circle's centre), in-plane crown dir (eUp) and axis (eAxis), and the
-    // pipe's own radius R. So the wrap rides the actual pipe through its real extent, and the SAME circle is
-    // continued past the pipe ends, down the bead's side to the sennit (lift->0 at ±90°, y≈0). eAxis is sign-
-    // aligned to the cord so the top and bottom grooves sweep to the SAME side and converge at the bead's edge.
-    const beadG = BEAD_CENTERS.map((bc, k) => {
-      const O = new THREE.Vector3(bc[0], bc[1], bc[2]);
-      let bt = 0, bd = Infinity;
-      for (let j = 0; j < 1600; j++) { const tt = j / 1600; const d = cordCurve.getPointAt(tt).distanceToSquared(O); if (d < bd) { bd = d; bt = tt; } }
-      const cordDir = cordCurve.getTangentAt(bt).clone().normalize();   // used ONLY to pick the +sweep direction
-      const fit = (raw) => {
-        const P = raw.map((a) => new THREE.Vector3(a[0], a[1], a[2]));
-        const eUp = P[4].clone().sub(O).normalize();                    // centre -> groove crown (a pipe point)
-        const eAxis = P[P.length - 1].clone().sub(O);
-        eAxis.addScaledVector(eUp, -eAxis.dot(eUp)).normalize();         // in-plane, perp to eUp (the pipe's axis)
-        if (eAxis.dot(cordDir) < 0) eAxis.multiplyScalar(-1);            // +sweep = +cord (top & bottom agree)
-        let R = 0; for (const p of P) R += p.distanceTo(O); R /= P.length;
-        return { eUp, eAxis, R };
-      };
-      return { t: bt, O, top: fit(BEAD_PIPES[k].top), bot: fit(BEAD_PIPES[k].bot) };
-    });
-    const ptsA = [], ptsC = [], tan = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
-    for (let i = 0; i < N; i++) {
-      const t = i / N, base = cordCurve.getPointAt(t);
-      cordCurve.getTangentAt(t, tan);
-      u.copy(up).addScaledVector(tan, -up.dot(tan)); if (u.lengthSq() < 1e-6) u.set(0, 1, 0); u.normalize();
-      w.crossVectors(tan, u).normalize();
-      // SENNIT (between beads): cords run +/-R and swap sides at each crossing with an over/under pulse.
-      const ph = t * BRAID_FREQ * TAU, sn = Math.sin(ph);
-      const sq = Math.tanh(BRAID_K * sn), pulse = (1 - sq * sq) * Math.cos(ph);
-      const sB = base.clone().addScaledVector(u, BRAID_R * sq).addScaledVector(w, BRAID_OVER * pulse);
-      const sC = base.clone().addScaledVector(u, -BRAID_R * sq).addScaledVector(w, -BRAID_OVER * pulse);
-      let pB = sB, pC = sC;
-      if (BEAD_ON) {
-        let bi = -1, dt = 0, ad = 1;
-        for (let k = 0; k < beadG.length; k++) { let d = t - beadG[k].t; d -= Math.round(d); if (Math.abs(d) < ad) { ad = Math.abs(d); dt = d; bi = k; } }
-        const g = beadG[bi], halfWin = (g.top.R + BEAD_RGROW) / total;   // cord-t half-window: edge lands at the side
-        if (ad < halfWin) {
-          // sweep the groove's own circle from crown (frac 0) to side (frac ±1 -> θ ±90°): rides the user's pipe
-          // through its real ±43°, then CONTINUES THE SAME CIRCLE down the bead's side to the sennit — external,
-          // never through the body.
-          const frac = dt / halfWin, th = frac * THETA_END, ct = Math.cos(th), st = Math.sin(th);
-          const RwT = g.top.R + BEAD_RGROW, RwB = g.bot.R + BEAD_RGROW;
-          const wB = g.O.clone().addScaledVector(g.top.eUp, RwT * ct).addScaledVector(g.top.eAxis, RwT * st);
-          const wC = g.O.clone().addScaledVector(g.bot.eUp, RwB * ct).addScaledVector(g.bot.eAxis, RwB * st);
-          const rel = Math.abs(frac), a = 1 - BEAD_BLEND;               // blend to sennit only near the side
-          const tt = Math.min(1, Math.max(0, (rel - a) / (1 - a))), oscW = tt * tt * (3 - 2 * tt);
-          pB = wB.lerp(sB, oscW); pC = wC.lerp(sC, oscW);
-        }
-      }
-      ptsA.push(pB); ptsC.push(pC);
-    }
-    const mk = (pp) => {
-      const cu = new THREE.CatmullRomCurve3(pp, false, "centripetal");   // OPEN — the braid ends at the hub, not a loop
-      const g = new THREE.TubeGeometry(cu, 2600, BRAID_RAD, 10, false);
-      const m = new THREE.Mesh(g, matCord); m.castShadow = true; m.receiveShadow = true; model.add(m); return m;
-    };
-    braidB = mk(ptsA); braidC = mk(ptsC);
-    braidTotal = braidB.geometry.index ? braidB.geometry.index.count : braidB.geometry.attributes.position.count;
-  }
-
-  // ---- EXPLODED-VIEW reveals. As the spin/threading runs, certain assemblies FREEZE in frame, tilt their axis
-  //      to vertical and split flat to show real internals, then reassemble and resume. Two reveals: the
-  //      akoma_ntoaso bead (real KiCad board + ERM motor) and the core hub (real KiCad board + battery + speaker).
-  const MM = 0.0966;                 // hero units per millimetre
-  const EXPLODE_BEAD = 7;            // BEAD_CENTERS index of akoma_ntoaso
-  const EXPLODE_NODE = '1';          // its GLB node suffix: FB_CAP1 / FB_BASE1 / PLATFORM1
+  // ---- THE BEAD THAT OPENS. As it comes round to face you it tilts its axis to vertical and splits flat
+  //      to show what is really inside (the pilot's own circuit, its light and its motor), then closes. ----
+  const MM = 0.1235;                 // hero units per millimetre
+  const EXPLODE_NODE = 5;            // akoma_ntoaso
   const EXPLODE_WIN = 0.2;           // scroll fraction each reveal's dwell occupies (spin/trace freeze)
   const EXPLODE_AXIS = new THREE.Vector3(0, 1, 0);   // world axis each assembly tilts to & splits along (Three Y-up = CAD +Z)
-  const reveals = [];                // [{ pivot, parts:[{obj,rest,dir,dist}], axis, pE, W, internals:[...], presentSpin }]
+  let beadOpen = 0;                  // 0 whole, 1 split: the light belongs to the LED, so the lifted dome goes dark
+  const reveals = [];                // [{ pivot, parts:[{obj,rest,dist}], axis, pE, W, internals:[...], presentSpin }]
   // end-of-scroll SETTLE: the spin eases to a stop with the hub at the back, the camera rises to a top-front 3/4
   // view and pulls back to frame the whole bracelet, and the hub rotates upright (button up) like the product shot.
   const SETTLE0 = 0.82, CAM_EL_END = 27, CAM_DIST_END = 4.7, CAM_PAN_END = 0.5;
-  let hubAsm = null, beadAsm = null, endSpin = 0;
+  let beadAsm = null, endSpin = 0;
 
-  // The two KiCad board GLBs (akoma_pcb 78 KB + akoma_hub_pcb 229 KB) are only ever seen deep inside the
-  // exploded view, but they used to be requested the instant the bracelet GLB finished parsing — which
-  // extended the cold-load critical chain from 3.7 s to 7.4 s for something nobody has scrolled to yet.
-  // Queue them instead and fetch on the first idle moment, or the moment the scroll starts heading toward
-  // the reveal, whichever comes first. `buildBoard` still returns its (initially empty) group synchronously,
-  // so the assembly graph is unchanged — only the network request moves off the critical path.
+  // What is inside the bead is only ever seen once it opens, so its file (42 KB) stays off the critical
+  // path: it is queued here and fetched on the first idle moment after the hero is on screen.
   const boardQueue = [];
   let boardsRequested = false;
-  function buildBoard(url, axis) {   // a REAL routed board exported from KiCad (Draco glTF), laid flat ⟂ axis
-    const g = new THREE.Group();     // filled asynchronously when the board GLB loads
-    boardQueue.push(() => loader.load(url, (gltf) => {
-      const board = gltf.scene;
-      board.position.sub(new THREE.Box3().setFromObject(board).getCenter(new THREE.Vector3()));   // centre on origin
-      board.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      const holder = new THREE.Group();
-      holder.add(board);
-      holder.scale.setScalar(MM * 1000);                                 // KiCad glTF is in metres -> hero units
-      holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);   // component side -> assembly axis
-      g.add(holder);
-    }, undefined, (e) => console.warn("[hero3d] board load failed:", url, e)));
+  function buildInside() {           // the pilot's circuit for one bead, in the bead's own frame (mm, +Z out)
+    const g = new THREE.Group();
+    boardQueue.push(() => loader.load("assets/models/bead_inside.glb", (gltf) => {
+      gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      g.add(gltf.scene);
+    }, undefined, (e) => console.warn("[hero3d] bead circuit failed to load:", e)));
     return g;
   }
   function requestBoards() {         // idempotent; safe to call from both the idle hook and the scroll handler
@@ -2078,48 +1945,16 @@ async function init() {
     boardsRequested = true;
     while (boardQueue.length) boardQueue.shift()();
   }
-  const mkMetal = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  function buildBox(L, T, W, axis, mat, decor) {   // an L×W slab, T thick; its thin (Y) axis aligned to `axis`
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(L * MM, T * MM, W * MM), mat));
-    if (decor) decor(g);
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return g;
-  }
-  function buildBattery(axis) {      // LiPo pouch cell, 25 × 20 × 4 mm
-    // 0xb9bcc4 read as a flat white slab: at that albedo, 44% of the cell's pixels landed at
-    // luminance 180-235 against a matte-black-and-gold scene, which reads as an unfinished CG
-    // block and flattens the pouch's form. Roughness/metalness were NOT the lever -- sweeping
-    // them moved the bright band by <1pp because the brightness is albedo-driven. Dropping the
-    // base colour takes that band to zero while the part stays just as readable (68% of its
-    // pixels still above the visibility floor, vs 71% before).
-    return buildBox(25, 4, 20, axis, mkMetal(0x6a7078, 0.55, 0.55), (g) => {
-      const tab = new THREE.Mesh(new THREE.BoxGeometry(4 * MM, 4 * MM, 6 * MM), mkMetal(0xc9a84a, 0.45, 0.6));
-      tab.position.x = 13 * MM; g.add(tab);                              // foil tab / leads on one edge
-    });
-  }
-  function buildSpeaker(axis) {      // micro speaker, 13 × 8 × 2.5 mm
-    return buildBox(13, 2.5, 8, axis, mkMetal(0x202024, 0.5, 0.55), (g) => {
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(3 * MM, 3.4 * MM, 0.5 * MM, 20), mkMetal(0x111114, 0.7, 0.15));
-      cone.position.y = 1.45 * MM; g.add(cone);
-    });
-  }
-  function buildMotor(axis) {         // ERM motor: Φ10 × 2.7 mm can + eccentric weight + leads
-    const g = new THREE.Group();
-    const R = 5.0 * MM, thk = 2.7 * MM;
-    const can = new THREE.Mesh(new THREE.CylinderGeometry(R, R, thk, 28),
-      new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.35, metalness: 0.85 }));
+  function buildMotor(axis) {          // the pilot's vibration motor: a sealed 10 × 2.7 mm coin on two wires
+    const g = new THREE.Group(), R = 5 * MM, h = 1.35 * MM, b = 0.35 * MM;
+    const can = new THREE.Mesh(new THREE.LatheGeometry([[0, -h], [R - b, -h], [R, -h + b], [R, h - b], [R - b, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y)), 48),
+      new THREE.MeshStandardMaterial({ color: 0x8d9096, roughness: 0.42, metalness: 0.9, envMapIntensity: 0.6 }));
     g.add(can);
-    const weight = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.62, R * 0.62, thk * 0.7, 24, 1, false, 0, Math.PI),
-      new THREE.MeshStandardMaterial({ color: 0xcaa24a, roughness: 0.3, metalness: 0.95 }));  // brass eccentric mass
-    weight.position.y = thk * 0.18; g.add(weight);
-    for (const [c, dx] of [[0xb22222, -1.2 * MM], [0x161616, 1.2 * MM]]) {                       // red/black flying leads
-      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * MM, 0.45 * MM, 3.2 * MM, 8),
-        new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
-      lead.position.set(dx, thk / 2 + 1.6 * MM, 0); g.add(lead);
+    for (const [c, dx] of [[0x9c2020, -1.2 * MM], [0x141414, 1.2 * MM]]) {
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * MM, 0.4 * MM, 3.2 * MM, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+      lead.position.set(dx, h + 1.6 * MM, R * 0.55); g.add(lead);
     }
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);   // can axis along the assembly axis
+    g.quaternion.setFromUnitVectors(EXPLODE_AXIS, axis);   // the coin lies across the bead
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g;
   }
@@ -2128,6 +1963,7 @@ async function init() {
   function attachPart(pivot, name, dist) {
     const o = model.getObjectByName(name); if (!o) return null;
     o.updateWorldMatrix(true, false);
+    o.geometry = o.geometry.clone();                     // beads share parts; only this one moves
     o.geometry.computeBoundingBox();
     const gcL = o.geometry.boundingBox.getCenter(new THREE.Vector3());
     const wc = gcL.clone().applyMatrix4(o.matrixWorld);
@@ -2145,89 +1981,36 @@ async function init() {
   };
 
   function setupExplode() {
-    if (!model || !cordCurve) return;
+    if (!model) return;
     model.updateMatrixWorld(true);
     setupBeadReveal();
-    setupHubReveal();
-    setupBeadWords();
-    // Tag the sealed internals (bead PCB + motor, hub board + battery + speaker) so the gather CLONES can hide them.
-    // In the cluster the hub/bead are CLOSED; a fading (semi-transparent) shell would otherwise reveal these parts
-    // through it, which reads as unfinished. The tag rides clone(true) via userData; buildGather skips tagged meshes.
-    for (const asm of [beadAsm, hubAsm]) if (asm) for (const g of asm.internals) if (g) g.userData.internal = true;
-    // subtle gold halo through the MIDDLE 5 beads' symbols (cord order pos 3-7); NOT the first (Akoma),
-    // second (akoma_ntoaso, the exploded bead) or last (sankofa).
-    for (const n of [2, 3, 4, 5, 6]) { const o = model.getObjectByName('PLATFORM' + n); if (o) o.material = matGlow; }
+    const hub = new THREE.Object3D(); hub.position.set(0, 0, 1); model.add(hub);
+    endSpin = frontSpin(hub) + Math.PI;                  // settle target: hub at the BACK, beads to the camera
+    model.remove(hub);
+    if (SEQ_BEAT_ENABLED) setupBeadWords();              // off: do not fetch a font for words nobody sees
+    // The gather CLONES hide what is inside the bead: there it is closed, and a fading shell must not
+    // show it. The tag rides clone(true) via userData; buildGather skips tagged meshes.
+    for (const g of beadAsm.internals) g.userData.internal = true;
     reveals.sort((a, b) => a.pE - b.pE);
   }
 
-  function setupBeadReveal() {   // akoma_ntoaso bead: revealed RIGHT BEFORE the cord threads it (so it swings to front)
-    const bc = BEAD_CENTERS[EXPLODE_BEAD];
-    const O = new THREE.Vector3(bc[0], bc[1], bc[2]);
-    const pivot = new THREE.Group(); pivot.position.copy(O); model.add(pivot); model.updateMatrixWorld(true);
-    // explode the bead WHEN it naturally swings frontmost (no present-swing), exactly like the hub —
-    // so the spin runs straight into the reveal instead of overshooting to the next bead and retracting.
+  function setupBeadReveal() {
+    const at = beadAt[EXPLODE_NODE], axis = at.out.clone();
+    const pivot = new THREE.Group(); pivot.position.copy(at.pos); model.add(pivot); model.updateMatrixWorld(true);
     const fs = frontSpin(pivot);
     const pE = (((fs - SPIN_PHASE) / (TAU * SPIN_TURNS)) % 1 + 1) % 1;
-    const parts = [];
-    const cap = attachPart(pivot, 'FB_CAP' + EXPLODE_NODE, 1.7); parts.push(cap);   // lift the symbol lid well clear so the plate under it is exposed
-    const base = attachPart(pivot, 'FB_BASE' + EXPLODE_NODE, -0.85); parts.push(base);
-    const axis = cap.rest.clone().sub(base.rest).normalize();   // true symbol axis (cap centre -> base centre)
-    const plate = attachPart(pivot, 'PLATFORM' + EXPLODE_NODE, 0.55);   // the gold capacitive electrode — sits in the OPEN gap below the lifted lid
-    if (plate) { plate.obj.material = matElectrode; parts.push(plate); }  // passive gold pad (NOT glowing — the light is the PCB LED)
-    const pcb = buildBoard('assets/models/akoma_pcb.glb?v=2', axis); pcb.position.copy(axis).multiplyScalar(0.3 * MM); pivot.add(pcb);
-    parts.push({ obj: pcb, rest: pcb.position.clone(), dir: axis, dist: 0.18 });
-    // a small SMD indicator LED sitting flat ON the board surface (NOT a dome) — the real
-    // light source. Offset toward an edge like a real placed component; it glows + blooms.
-    const led = new THREE.Mesh(new THREE.BoxGeometry(2.4 * MM, 0.85 * MM, 1.5 * MM), matLED);
-    led.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);   // lie flat on the board
-    const ledPerp = new THREE.Vector3(0, 0, 1).cross(axis);
-    if (ledPerp.lengthSq() < 1e-4) ledPerp.copy(new THREE.Vector3(1, 0, 0).cross(axis));
-    ledPerp.normalize();
-    led.position.copy(axis).multiplyScalar(0.45 * MM).addScaledVector(ledPerp, 3.4 * MM);   // just proud of the surface, off-centre
-    pcb.add(led);
-    const motor = buildMotor(axis); motor.position.copy(axis).multiplyScalar(-1.5 * MM); pivot.add(motor);
-    parts.push({ obj: motor, rest: motor.position.clone(), dir: axis, dist: -0.42 });
+    const symbol = attachPart(pivot, "PLATFORM" + EXPLODE_NODE, 15 * MM);
+    const parts = [symbol, attachPart(pivot, "FB_CAP" + EXPLODE_NODE, 10.5 * MM), attachPart(pivot, "FB_BASE" + EXPLODE_NODE, -7.5 * MM)];
+    const board = buildInside(); board.quaternion.copy(at.quat); board.scale.setScalar(MM); pivot.add(board);
+    parts.push({ obj: board, rest: board.position.clone(), dist: 2.2 * MM });
+    const led = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.6), matLED); led.position.z = 0.8; board.add(led);   // where it sits on the real board: dead centre, facing the symbol
+    const motor = buildMotor(axis); motor.position.copy(axis).multiplyScalar(-3.4 * MM); pivot.add(motor);
+    parts.push({ obj: motor, rest: motor.position.clone(), dist: -1.2 * MM });
     for (const p of parts) p.dir = axis;
-    // exploded-diagram callouts: touch goes IN at the electrode; the answer comes OUT
-    // as light (the PCB LED) and a pulse (the ERM motor) — "touch it, it answers"
-    const labels = buildLabels(beadLabelHost, [
-      [plate ? plate.obj : pcb, "Touch"],
-      [led,                     "Light"],
-      [motor,                   "A pulse"],
-    ]);
-    beadAsm = { pivot, parts, axis, pE, W: EXPLODE_WIN, internals: [pcb, motor], presentSpin: null, labels, frontY: fs };   // frontY: the object phase eases the turn here so the reveal never happens on the far side
+    // touch goes IN at the symbol; the answer comes OUT as light and a pulse
+    const labels = buildLabels(beadLabelHost, [[symbol.obj, "Touch"], [led, "Light"], [motor, "A pulse"]]);
+    beadAsm = { pivot, parts, axis, pE, W: EXPLODE_WIN, internals: [board, motor], presentSpin: null, labels, frontY: fs };   // frontY: the object phase eases the turn here so the reveal never happens on the far side
     reveals.push(beadAsm);
-  }
-
-  function setupHubReveal() {     // core hub: revealed WHEN it rotates into frame (already front -> no swing needed)
-    const wc = (nm) => { const o = model.getObjectByName(nm); o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()); o.localToWorld(c); return model.worldToLocal(c.clone()); };
-    const O = wc('HUB_BASE').add(wc('HUB_TOP')).multiplyScalar(0.5);
-    const pivot = new THREE.Group(); pivot.position.copy(O); model.add(pivot); model.updateMatrixWorld(true);
-    const parts = [];
-    const base = attachPart(pivot, 'HUB_BASE', -1.25); parts.push(base);
-    const top = attachPart(pivot, 'HUB_TOP', 0.9); parts.push(top);
-    parts.push(attachPart(pivot, 'BASIN_SWITCH', 1.45));
-    const axis = top.rest.clone().sub(base.rest).normalize();   // base -> top (button/up direction)
-    const board = buildBoard('assets/models/akoma_hub_pcb.glb?v=2', axis); board.position.copy(axis).multiplyScalar(0.3); pivot.add(board);
-    parts.push({ obj: board, rest: board.position.clone(), dir: axis, dist: 0.3 });
-    const battery = buildBattery(axis); battery.position.copy(axis).multiplyScalar(-0.3); pivot.add(battery);
-    parts.push({ obj: battery, rest: battery.position.clone(), dir: axis, dist: -0.35 });
-    const speaker = buildSpeaker(axis); speaker.position.copy(axis).multiplyScalar(-0.15); pivot.add(speaker);
-    parts.push({ obj: speaker, rest: speaker.position.clone(), dir: axis, dist: -0.8 });
-    for (const p of parts) p.dir = axis;
-    // one defensible tag per component (GPS is flagged "soon" — it isn't shipped; battery is the documented standby figure)
-    const labels = buildHubLabels([
-      [top.obj,  "Splash-resistant"],
-      [board,    "Motion-aware · GPS soon"],
-      [battery,  "USB-C charging"],
-      [speaker,  "Real sound + mic"],
-      [base.obj, "Adjustable fit"],
-    ]);
-    const fs = frontSpin(pivot);
-    const pE = (((fs - SPIN_PHASE) / TAU) % 1 + 1) % 1;   // anim where the hub is frontmost
-    hubAsm = { pivot, parts, axis, pE, W: EXPLODE_WIN, internals: [board, battery, speaker], presentSpin: null, labels, O: O.clone() };
-    reveals.push(hubAsm);
-    endSpin = fs + Math.PI;   // settle target: hub swung to the BACK so the beads face the camera in the final shot
   }
 
   // ---- on-bead words: attach each word of "Everyone gets their own" to a bead that comes
@@ -2244,10 +2027,10 @@ async function init() {
     beadWordWave = beadR * 0.10;
     // an anchor with a text basis for EVERY bead, so the line can mount over whichever bead
     // is front when the beat begins
-    wordAnchors = BEAD_CENTERS.map((bc) => {
-      const a = new THREE.Group(); a.position.set(bc[0], bc[1], bc[2]); model.add(a);
-      const n = new THREE.Vector3(bc[0], 0, bc[2]).normalize();
-      const u = new THREE.Vector3(0, -1, 0);
+    wordAnchors = beadAt.map((b) => {
+      const a = new THREE.Group(); a.position.copy(b.pos); model.add(a);
+      const n = b.out.clone();
+      const u = new THREE.Vector3(0, 1, 0);
       const t = new THREE.Vector3().crossVectors(u, n).normalize();
       const u2 = new THREE.Vector3().crossVectors(n, t).normalize();
       return { anchor: a, basis: new THREE.Matrix4().makeBasis(t, u2, n), up: u.clone(), radial: n };
@@ -2304,7 +2087,7 @@ async function init() {
       // line 2 WRAPS the bracelet: same letter size as line 1, each glyph seated on the ring's
       // circumference above the beads with its own radial basis, the whole arc a child of the
       // model — it turns with the piece exactly like "6 beads" does.
-      const RING_R = (() => { let r = 0; for (const bc of BEAD_CENTERS) r += Math.hypot(bc[0], bc[2]); return r / BEAD_CENTERS.length; })();
+      const RING_R = beadAt.reduce((r, b) => r + Math.hypot(b.pos.x, b.pos.z), 0) / beadAt.length;
       seqRingR = RING_R;
       const buildArc = (text, capH) => {
         const scale = capH / (upm * 0.728)   /* Inter's cap height, so capH is a true cap height */;
@@ -2319,7 +2102,7 @@ async function init() {
           if (geo) {
             const th = (cum + adv / 2) / RING_R - totalTh / 2; // letter centre angle, string centred on 0
             const n = new THREE.Vector3(Math.cos(th), 0, Math.sin(th));
-            const u = new THREE.Vector3(0, -1, 0);
+            const u = new THREE.Vector3(0, 1, 0);
             const t = new THREE.Vector3().crossVectors(u, n).normalize();
             const u2 = new THREE.Vector3().crossVectors(n, t).normalize();
             const mat = new THREE.MeshStandardMaterial({
@@ -2403,7 +2186,7 @@ async function init() {
         // it types) stays clear of the headline column
         let bestI = -1, bestD = -1e9;
         wordAnchors.forEach((a, i) => {
-          const away = Math.min((i - EXPLODE_BEAD + 8) % 8, (EXPLODE_BEAD - i + 8) % 8);
+          const away = Math.min((i - EXPLODE_NODE + 8) % 8, (EXPLODE_NODE - i + 8) % 8);
           if (away < 2) return;
           a.anchor.getWorldPosition(_bwV);
           _bwR.copy(a.radial).applyQuaternion(q);
@@ -2542,12 +2325,12 @@ async function init() {
       .applyQuaternion(spin.quaternion.clone().invert())
       .applyQuaternion(orient.quaternion.clone().invert()).normalize();
     asm.pivot.quaternion.slerpQuaternions(new THREE.Quaternion(), new THREE.Quaternion().setFromUnitVectors(asm.axis, tgt), rot);
+    if (asm === beadAsm) beadOpen = exp;
     for (const pt of asm.parts) pt.obj.position.copy(pt.rest).addScaledVector(pt.dir, pt.dist * exp);
     for (const o of asm.internals) o.visible = exp > 0.004;
   }
 
   // ---- per-component labels: one tag pinned to each part, projected to screen and revealed as the assembly splits ----
-  const hubLabelHost = $("#hubLabels");
   const beadLabelHost = $("#beadLabels");
   function buildLabels(host, defs) {
     if (!host) return [];
@@ -2559,26 +2342,6 @@ async function init() {
       return { obj, el };
     });
   }
-  function buildHubLabels(defs) { return buildLabels(hubLabelHost, defs); }
-  const _lblV = new THREE.Vector3();
-  function updateHubLabels(e) {
-    if (!hubAsm || !hubAsm.labels || !hubAsm.labels.length) return;
-    const show = clamp(Math.min(smooth(0.34, 0.54, e), 1 - smooth(0.66, 0.86, e)), 0, 1);   // appear once parts have split, fade before they close
-    if (show < 0.01) { for (const L of hubAsm.labels) L.el.style.opacity = "0"; return; }
-    const w = canvas.clientWidth || window.innerWidth || 1, h = canvas.clientHeight || window.innerHeight || 1;
-    camera.updateMatrixWorld();
-    hubAsm.labels.forEach((L, i) => {
-      L.obj.getWorldPosition(_lblV); _lblV.project(camera);
-      if (_lblV.z >= 1) { L.el.style.opacity = "0"; return; }    // behind the camera
-      const x = (_lblV.x * 0.5 + 0.5) * w, y = (-_lblV.y * 0.5 + 0.5) * h;
-      const side = (i % 2 === 0) ? 1 : -1;                        // alternate parts to opposite margins so the tags never collide
-      const off = Math.min(w, 1400) * 0.075 * side;              // and sit clear of the central part column
-      L.el.style.left = Math.round(x + off) + "px"; L.el.style.top = Math.round(y) + "px";
-      L.el.classList.toggle("flip", side < 0);                    // left margin: tag reads inward, toward its part
-      L.el.style.opacity = String(show);
-    });
-  }
-
   // ---- bead-reveal callouts: Touch (electrode) → Light (PCB LED) + A pulse (motor) ----
   const _bLblV = new THREE.Vector3();
   function updateBeadLabels(e) {
@@ -2591,7 +2354,7 @@ async function init() {
       L.obj.getWorldPosition(_bLblV); _bLblV.project(camera);
       if (_bLblV.z >= 1) { L.el.style.opacity = "0"; return; }
       const x = (_bLblV.x * 0.5 + 0.5) * w, y = (-_bLblV.y * 0.5 + 0.5) * h;
-      const side = (i === 1) ? -1 : 1;                 // "Light" to the left margin; "Touch"/"A pulse" to the right
+      const side = i ? -1 : 1;                         // "Touch" right; "Light" and "A pulse" left, clear of the next bead coming round
       const off = Math.min(w, 1400) * 0.06 * side;
       L.el.style.left = Math.round(x + off) + "px"; L.el.style.top = Math.round(y) + "px";
       L.el.classList.toggle("flip", side < 0);
@@ -2662,7 +2425,6 @@ async function init() {
   document.addEventListener("focusin", dockTouch);
   window.addEventListener("makoma:pick", engageBox);
   let groundMesh = null, designApplied = false;
-  const boxPlatMat = {};                    // node -> this mode's own platform material (colourable per person)
 
   function buildSmoke() {
     if (volSmoke) return;
@@ -2840,27 +2602,20 @@ async function init() {
     // dock shift included, each time a bead is selected)
   }
 
-  // The stored design onto the REAL model: the shell colourway recolours the shared shell
-  // material (beads + hub together — that IS what a colourway means), and each person's light
-  // becomes their bead's platform emissive. Platforms get this mode's own materials because the
-  // stock ones are shared (matGlow across five beads, matGold elsewhere) — per-person colour
-  // needs one material per bead.
+  // The stored design onto the REAL model: the shell colourway recolours the shared shell colour (beads
+  // and hub together — that IS what a colourway means), and each person's bead lights in their colour.
   function applyDesign() {
     const D = window.MAKOMA_DESIGN; if (!D || !model) return;
     const st = D.get();
-    matBlack.color.set(D.shellDef(st.shell).hex);
-    if (D.cordDef) matCord.color.set(D.cordDef(st.cord).hex);   // the macramé itself — cord, braid, clasp tails share the material
-    const lit = {};
-    st.people.forEach((p, i) => { lit[D.beadNode(i)] = p.glow; });
-    for (let node = 0; node < 8; node++) {
-      const plat = model.getObjectByName("PLATFORM" + (node === 0 ? "" : String(node))); if (!plat) continue;
-      let m = boxPlatMat[node];
-      if (!m) { m = boxPlatMat[node] = matGlow.clone(); }
-      if (lit[node]) { m.color.set(lit[node]); m.emissive.set(lit[node]); m.userData.base = 2.2; }
-      else { m.color.set(0xFFC928); m.emissive.set(0xFFC928); m.userData.base = 0.0; m.roughness = 0.36; m.metalness = 1.0; }
-      m.emissiveIntensity = m.userData.base;
-      plat.material = m;
+    const shell = D.shellDef(st.shell), dark = shell.mark === "dark";
+    matBlack.color.set(shell.hex);
+    // a pale shell swallows gold, so its marks are burnt dark (design.js); they still light up when pulsed
+    for (const L of beadLights) if (L.sym) {
+      L.sym.color.set(dark ? 0x21160d : 0xFFC928); L.sym.metalness = dark ? 0 : 1; L.sym.roughness = dark ? 0.6 : 0.36;
+      L.rest = dark || L.node >= LIT_BEADS ? 0 : SYM_REST;
     }
+    if (D.cordDef) matCord.color.set(D.cordDef(st.cord).hex);   // the macramé itself — every cord part shares the material
+    st.people.forEach((p, i) => { restHue[D.beadNode(i)] = p.glow; });
     designApplied = true;
     scheduleCuts(st);
   }
@@ -2874,12 +2629,13 @@ async function init() {
   // a bead whose choice equals the symbol BAKED onto it just shows the
   // pristine original mesh (the default bracelet costs zero CSG).
   // ==================================================================
-  const SYMBOLS_ALPHA = ["akoma", "akoma_ntoaso", "aya", "gye_nyame", "nkonsonkonson", "nkyinkyim", "nsoroma", "sankofa"];
+  // the symbol each bead wears in the model, from the USB end round
+  const BAKED = ["gye_nyame", "nsoroma", "sankofa", "aya", "akoma", "akoma_ntoaso", "nkonsonkonson", "tabono"];
   let cutMod = null, cutEngine = null, cutEnginePromise = null;
   let laser = null, laserMod = null;
   async function ensureLaser() {
     if (laser) return laser;
-    if (!laserMod) laserMod = await import("./beadlaser.js");
+    if (!laserMod) laserMod = await import("./beadlaser.js?v=pilot-20261224");
     if (!laser) laser = laserMod.createLaser(THREE, { scene, camera });
     return laser;
   }
@@ -2887,19 +2643,24 @@ async function init() {
   // the box, or on any bulk re-apply — must land silently, or opening the designer with a saved
   // design fires a queue of carves nobody asked for.
   let silentCuts = false;
+  const cutDome = {};                // node -> the dome material its blank and cut caps wear
   const cutKey = {};                 // node -> JSON of the spec currently applied ("" = original cap)
   let cutQueue = Promise.resolve();  // cuts serialise — CSG is fast but the store can churn faster
 
   function ensureCutEngine() {
     if (!cutEnginePromise) {
-      cutEnginePromise = import("./beadcut.js").then(async (mod) => {
+      cutEnginePromise = import("./beadcut.js?v=pilot-20261224").then(async (mod) => {
         cutMod = mod;
         while (!model || !ready) await new Promise((r) => setTimeout(r, 120));   // warm-up can outrun the GLB
         cutEngine = await mod.createCutEngine({
-          model, matShell: matBlack,
+          model, MM,
+          domeFor: (node) => cutDome[node] || (cutDome[node] = shellDome(beadLights[node], "CUT")),
+          goldFor: (node) => beadLights[node].sym,
           onReplace(node, newMesh, origMesh) {
+            const symbol = model.getObjectByName("PLATFORM" + (node || ""));
+            if (symbol) symbol.visible = !newMesh;              // the cut has its own gold behind it
             if (newMesh) newMesh.name = "FB_CAP" + String(node) + "_CUT";   // beadNodeOf parses the leading digits → taps still select the person
-            if (String(node) === EXPLODE_NODE && beadAsm) {
+            if (node === EXPLODE_NODE && beadAsm) {
               // the hero's exploding bead must lift whatever cap is CURRENT — swap the rig's ref.
               // Zero the rig FIRST: a cut can finish applying while the object-phase reveal is
               // mid-open, and attach() against a tilted pivot would bake the explode offset into
@@ -2945,8 +2706,8 @@ async function init() {
     const specOf = {};
     st.people.forEach((p, i) => { specOf[D.beadNode(i)] = p.cut || null; });
     for (let node = 0; node < 8; node++) {
-      const spec = node in specOf ? specOf[node] : null;    // 2 & 5 are nobody's — house beads
-      const isBaked = spec && spec.type === "adinkra" && spec.sym === SYMBOLS_ALPHA[node];
+      const spec = node in specOf ? specOf[node] : null;    // the last two are nobody's — plain beads
+      const isBaked = spec && spec.type === "adinkra" && spec.sym === BAKED[node];
       let key, action;
       // IN THE BOX every explicit choice is CUT, even the one symbol this bead happens to wear
       // in the baked model. Restoring to the baked cap was indistinguishable in the hero, but in
@@ -2989,7 +2750,7 @@ async function init() {
                   const guard = setTimeout(() => { try { lz.abort(); } catch (e) {} fin(); }, 12000);
                   lz.start({
                     node, shapes, capMesh: cap, matShell: matBlack,
-                    halfMM: eng.WINDOW_MM * 0.62, capThickMM: eng.CAP_MM.z,
+                    halfMM: eng.WINDOW_MM * 0.62, capThickMM: eng.TOP_MM,
                     // the emitter is bolted high in the case's back corner and rides the
                     // turntable with it, so the beam always rakes in from inside the chamber
                     headAt: (out) => {
@@ -3030,7 +2791,7 @@ async function init() {
     introFinish(true);                                 // the designer outranks the opening
     audioCtx();                                        // wake audio inside the gesture
     if (section.classList.contains("no3d")) {          // no-WebGL fallback: the panel alone, over the poster
-      section.classList.add("in-box"); cust.classList.add("is-open");
+      section.classList.add("in-box"); showDesigner(true);
       lockScroll(); setBoxURL(true);
       return;
     }
@@ -3064,14 +2825,6 @@ async function init() {
     for (const id of ["#hubLabels", "#beadLabels", "#beadWords"]) { const h = $(id); if (h) h.style.opacity = "0"; }
     if (seqLine1) { seqLine1.group.visible = false; seqLine2.group.visible = false; }   // the word beat stays OUT of the vitrine
     buildVitrine();
-    // the vitrine shows the FINISHED piece: on a direct /customize load no scroll-driven
-    // update() has traced the cord yet, and the bracelet presented BARE (obvious on clay).
-    if (cordMesh) {
-      cordMesh.geometry.setDrawRange(0, cordTotal);
-      if (cordTip && cordCurve) { cordTip.visible = true; cordTip.position.copy(cordCurve.getPointAt(1)); }
-      if (cordStart) cordStart.visible = true;
-    }
-    if (braidB) { braidB.geometry.setDrawRange(0, braidTotal); braidC.geometry.setDrawRange(0, braidTotal); }
     if (groundMesh) groundMesh.visible = false;
     if (gatherGroup) gatherGroup.visible = false;
     spin.visible = true;
@@ -3089,7 +2842,7 @@ async function init() {
     const _fwd = new THREE.Vector3();
     camera.getWorldDirection(_fwd);
     boxCamFrom = { pos: camera.position.clone(), tgt: camera.position.clone().addScaledVector(_fwd, camera.position.length() || 10) };
-    boxRevFrom = null; boxCamBlend = 0;
+    boxRevFrom = null; boxCamBlend = 0; caseNow.set = false; measureCase(true);
     document.querySelectorAll("[data-open-box].is-working").forEach((o) => o.classList.remove("is-working"));
     section.classList.add("in-box");
     // The fixed nav sits ABOVE the designer (z-index 60) and the page behind is only
@@ -3131,13 +2884,12 @@ async function init() {
     update(progress);                                  // repaint the object phase
   }
   function closeBox(opts) {
-    const cust = $("#customize");
     if (section.classList.contains("no3d")) {
-      section.classList.remove("in-box"); if (cust) cust.classList.remove("is-open");
+      section.classList.remove("in-box"); showDesigner(false);
       return;
     }
     if (!boxMode || boxExitT0 != null) return;
-    if (cust) cust.classList.remove("is-open");
+    showDesigner(false);
     if (opts && opts.reverse && !reduce) {
       // The catch plays backwards — walls unfold to the open net, the base sinks away, the piece
       // settles out of its float. Capture the pose AS IT IS: closing mid-entry (Escape during the
@@ -3155,8 +2907,36 @@ async function init() {
     finalizeClose();
   }
 
+  // Tall screens: the glass stands in the clear space between the name and the controls. The plinth goes
+  // behind the controls when there is no room for it, and the stylesheet fades it out there (--ctl-top).
+  function measureCase(fresh) {
+    const who = $(".box-who"), ctl = $(".box-controls"), root = $("#customize");
+    if (!who || !ctl || !root) return;
+    const y0 = canvas.getBoundingClientRect().top, step = root.dataset.step;
+    const top = who.getBoundingClientRect().bottom - y0 + 8, bot = ctl.getBoundingClientRect().top - y0 - 6;
+    const same = !fresh && step === caseBand.step;   // within a step the case only ever makes room; it does not bob as tabs change
+    caseBand.top = same ? Math.max(caseBand.top, top) : top; caseBand.bot = same ? Math.min(caseBand.bot, bot) : bot; caseBand.step = step;
+    root.style.setProperty("--ctl-top", Math.round(bot + 6) + "px");
+  }
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => measureCase(false));
+    for (const s of [".box-who", ".box-controls"]) if ($(s)) ro.observe($(s));
+  }
+  function caseSeat(d0, vHalf, el, h) {
+    const a = caseNow.set && !reduce ? 1 - Math.exp(-frameDt * 7) : 1;
+    caseNow.top += (caseBand.top - caseNow.top) * a; caseNow.bot += (caseBand.bot - caseNow.bot) * a; caseNow.set = true;
+    const { top, bot } = caseNow, room = Math.max(bot - top, 60), se = Math.sin(el), ce = Math.cos(el);
+    const R = boxSide * 0.72, floor = boxFloorY - boxCY;                    // the turntable's widest pose: corner to the front
+    const px = (y, f, d) => (y * ce - f * se) / (d - y * se - f * ce) / vHalf * h / 2;   // px above the aim point
+    let d = d0;
+    const lid = () => px(floor + boxWallH, -R, d), foot = () => px(floor, R, d);
+    for (let i = 0; i < 4; i++) d *= Math.max(1, (lid() - foot()) / room);
+    d = Math.min(d, d0 / 0.62);                                             // never a toy: past this the controls simply overlap it
+    const most = h / 2 - lid() - top, least = h / 2 - foot() - bot, all = h / 2 - px(floor - boxBaseTh, R * 1.06, d) - bot;
+    return { d, up: least > most ? (least + most) / 2 : Math.min(most, Math.max(0.06 * h, all)) };
+  }
   function boxCamera(blend) {
-    const az = BOX_AZ * DEG, el = BOX_EL * DEG;
+    const az = BOX_AZ * DEG, el = BOX_EL * DEG, wide = WIDE.matches;
     // portrait gets a LONGER LENS in the vitrine: at fov 32 up close, the near glass wall
     // blooms in perspective while the piece — half a case deeper — renders small. Narrowing
     // to 26 flattens that; blended with the entry so there is no zoom pop.
@@ -3181,7 +2961,9 @@ async function init() {
     const wHalf = (portrait ? boxSide * 0.70 : boxSide * 0.82)
                   * (1 + (portrait ? 0.15 : 0.7) * boxSpread);
     const wFill = portrait ? 1.0 : 0.6, hFill = portrait ? 0.60 : 0.72;
-    const d = Math.max(wHalf / (vHalf * aspect * wFill), hHalf / (vHalf * hFill));
+    let d = Math.max(wHalf / (vHalf * aspect * wFill), hHalf / (vHalf * hFill)), up = 0;
+    if (!wide) { const c = caseSeat(d, vHalf, el, canvas.clientHeight || 1); d = c.d; up = c.up; }
+    seat(1 - blend, openDown * (1 - blend) - up * blend);
     const ce = Math.cos(el);
     const pos = new THREE.Vector3(Math.cos(az) * ce * d, Math.sin(el) * d + boxCY, Math.sin(az) * ce * d);
     const tgt = new THREE.Vector3(0, boxCY, 0);
@@ -3191,19 +2973,14 @@ async function init() {
     }
     camera.position.copy(pos);
     camera.lookAt(tgt);
-    // the controls congregate in ONE dock: a left column on desktop (scene shifts RIGHT so the
-    // vitrine owns the right of the frame), a bottom strip on phones (scene shifts up a touch)
-    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-    const worldPerPx = d * Math.tan(camera.fov * 0.5 * DEG) / (h * 0.5);
-    camera.updateMatrixWorld(true);
-    const k = blend;                                   // the shift arrives with the framing
-    const _s = new THREE.Vector3();
-    if (w > h) {
-      _s.setFromMatrixColumn(camera.matrixWorld, 0);   // camera-right: move the camera RIGHT → the scene reads LEFT (dock lives on the right now)
-      camera.position.addScaledVector(_s, 0.5 * Math.min(480, w * 0.41) * worldPerPx * k);
-    } else {
-      _s.setFromMatrixColumn(camera.matrixWorld, 1);
-      camera.position.addScaledVector(_s, -0.06 * h * worldPerPx * k);   // keep the piece mid-frame, clear of the top name cluster
+    // the controls congregate in ONE dock: a right-hand column on wide screens (the scene shifts left),
+    // a bottom strip on phones (caseSeat lifts the scene clear of it)
+    if (wide) {
+      const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+      const worldPerPx = d * Math.tan(camera.fov * 0.5 * DEG) / (h * 0.5);
+      camera.updateMatrixWorld(true);
+      const _s = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);   // camera-right: move the camera RIGHT → the scene reads LEFT
+      camera.position.addScaledVector(_s, 0.5 * Math.min(480, w * 0.41) * worldPerPx * blend);   // the shift arrives with the framing
     }
   }
 
@@ -3249,13 +3026,15 @@ async function init() {
     if (!boxPanelShown && t >= BOX_PANEL_AT) {
       boxPanelShown = true;
       const cust = $("#customize");
-      if (cust) { cust.classList.add("is-open"); window.dispatchEvent(new CustomEvent("makoma:boxopen")); }
+      if (cust) { showDesigner(true); window.dispatchEvent(new CustomEvent("makoma:boxopen")); }
     }
     const dt = frameDt;
     // THE TURNTABLE: case + piece revolve as one once the glass has closed, until first touch.
     if (!boxEngaged && !reduce && t >= BOX_PANEL_AT) {
       boxIdleSpin += BOX_IDLE_RATE * dt;
-      if (boxIdleSpin > Math.PI / 4) { boxIdleSpin -= Math.PI / 2; boxSpin += Math.PI / 2; }   // 4-fold wrap: box jump invisible, piece total unchanged
+      if (boxIdleSpin > Math.PI / 4) {                             // 4-fold wrap: box jump invisible, piece total unchanged
+        boxIdleSpin -= Math.PI / 2; boxSpin += Math.PI / 2; if (boxSpinTgt != null) boxSpinTgt += Math.PI / 2;
+      }
     } else if (boxIdleSpin !== 0) {
       boxIdleSpin *= Math.max(0, 1 - 2.5 * dt);                    // touched: settle square
       if (Math.abs(boxIdleSpin) < 0.002) boxIdleSpin = 0;
@@ -3272,17 +3051,11 @@ async function init() {
       if (Math.abs(d) < 0.012) boxSpinTgt = null;
     }
     spin.rotation.y = boxSpin + boxIdleSpin;
-    // lights: each person's platform breathes; a pulse flares the tapped bead briefly
-    for (const node in boxPlatMat) {
-      const m = boxPlatMat[node], base = m.userData.base || 0;
-      let v = base > 0 ? base * (0.88 + 0.12 * Math.sin(idle * 0.9 + node * 1.7)) : 0;
-      if (boxFlare && String(boxFlare.node) === String(node)) {
-        const f = Math.max(0, 1 - (idle - boxFlare.t0) / 0.7);
-        v = Math.max(v, 0.3) + 2.6 * f * f;
-        if (f <= 0) boxFlare = null;
-      }
-      m.emissiveIntensity = v;
-    }
+    // lights: the domes stay plain so the colourway shows, each symbol gleams in its person's colour,
+    // and a pulse lights that one bead from inside for a moment
+    const ft = boxFlare ? (idle - boxFlare.t0) / 1.3 : 1;
+    for (let n = 0; n < 8; n++) { beadLights[n].tint.value.set(restHue[n]); setLight(beadLights[n], boxFlare && boxFlare.node === n ? smooth(0, 0.14, ft) * (1 - smooth(0.4, 1, ft)) : 0); }
+    if (ft >= 1) boxFlare = null;
     updateSmoke();
     boxCamBlend = reduce ? 1 : smooth(0, BOX_CAM_T, t);   // recorded so an interrupted entry can unwind from here
     boxCamera(boxCamBlend);
@@ -3319,7 +3092,7 @@ async function init() {
     },
     pulse(node, hex) {
       if (!boxMode) return;
-      if (hex && boxPlatMat[node]) { boxPlatMat[node].color.set(hex); boxPlatMat[node].emissive.set(hex); }
+      if (hex) restHue[node] = hex;
       boxFlare = { node, t0: idle };
     },
     dye(cb, hex) {
@@ -3445,20 +3218,23 @@ async function init() {
     // panel over the poster.
     if (pendingBox) { pendingBox = false; openBox(); }
   };
-  loader.load("assets/models/bracelet_threaded.glb?v=2", (g) => {
+  loader.load("assets/models/bracelet_pilot.glb", (g) => {
     model = g.scene;
+    for (let n = 0; n < 8; n++) {
+      const e = model.getObjectByName("BEAD" + n);
+      beadAt[n] = { pos: e.position.clone(), quat: e.quaternion.clone(), out: OUTWARD.clone().applyQuaternion(e.quaternion), front: Math.atan2(e.position.z, e.position.x) };
+    }
     model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true;
-        o.material = Array.isArray(o.material) ? o.material.map(remap) : remap(o.material);
-      }
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true;
+      const b = beadPart(o.name);
+      if (b) o.material = b.kind === "PLATFORM" ? symbolMat(beadLights[b.node]) : shellDome(beadLights[b.node], b.kind);
+      else o.material = o.name.indexOf("CORD_") === 0 ? matCord : o.name === "HUB_PORT" ? matMetal : matBlack;
     });
-    buildCord();
-    buildBraid();
-    buildAdjusters();   // the sliding macramé clasp tails (part of `model` → clones into the gather cluster)
     initHeroText();     // capture the sub-line the object phase cycles its copy through
     build();
     setupExplode();
+    litBeads(beadLights, 0, 1);   // the first frame is already lit
     onScroll();
     // FIRST paint — deliberately after setupExplode(), see the note at the end of build(). Behind the landing
     // the hero is off screen, so compile the shaders in parallel first (KHR_parallel_shader_compile) instead
@@ -3468,7 +3244,7 @@ async function init() {
     else firstPaint();
     if (introEligible()) introStart();   // the one-time cinematic opening
     buildGather();      // clone the FINISHED hero bracelet (after setupExplode → glow + hub correct) for the circle
-    // setupExplode queued the two board GLBs rather than fetching them. Pull them in once the main thread
+    // setupExplode queued the bead's circuit rather than fetching it. Pull it in once the main thread
     // goes quiet (the timeout is the backstop for browsers without requestIdleCallback, e.g. older Safari).
     whenHeroSeen(() => (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(requestBoards, { timeout: 4000 }));
   }, undefined, fail);

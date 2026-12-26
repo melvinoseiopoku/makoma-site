@@ -38,7 +38,10 @@
     nkonsonkonson: { name: "Nkonsonkonson", lit: "Linked together", meaning: "Unity and human bonds: we are chained together in life and in death.",       light: "#5fd3e0", note: 659.25 },
     nkyinkyim:     { name: "Nkyinkyim",     lit: "The winding path", meaning: "Life twists and turns: adaptability, devotion, resilience.",      light: "#6aa6ff", note: 1046.50 },
     nsoroma:       { name: "Nsoroma",       lit: "Child of the heavens", meaning: "A star: hope, and a light to steer by in the dark.",  light: "#f4d58d", note: 587.33 },
-    sankofa:       { name: "Sankofa",       lit: "Return & retrieve", meaning: "It is not wrong to go back for what you have forgotten.",     light: "#a78bfa", note: 523.25 }
+    sankofa:       { name: "Sankofa",       lit: "Return & retrieve", meaning: "It is not wrong to go back for what you have forgotten.",     light: "#a78bfa", note: 523.25 },
+    tabono:        { name: "Tabono",        lit: "The paddle", meaning: "Persistence and hard work: keep paddling, and you will arrive.",       light: "#4fc3ae", note: 329.63 },
+    akoko_nan:     { name: "Akoko Nan",     lit: "The hen’s foot", meaning: "Care and discipline: a firm step, and never a harsh one.",    light: "#ef8f82", note: 1174.66 },
+    okodee_mmowere:{ name: "Okodee Mmowere", lit: "The eagle’s talons", meaning: "Bravery and strength: a grip that never lets go.",      light: "#b9c3d4", note: 293.66 }
   };
 
   /* lights left the designer — presence colours are set in the app, not at purchase */
@@ -159,10 +162,12 @@
       b.setAttribute("aria-label", SYM[key].name + " · " + SYM[key].lit.toLowerCase());
       b.innerHTML = '<span class="cfg-symface">' + glyphSVG(key, "cfg-glyph") + "</span>";
       b.addEventListener("click", function () { chooseSymbol(key); });
-      // hover or focus previews the meaning; leaving restores whatever is chosen
-      b.addEventListener("mouseenter", function () { if (symMeta) symMeta.innerHTML = symMetaFor(key); });
-      b.addEventListener("focus", function () { if (symMeta) symMeta.innerHTML = symMetaFor(key); });
-      b.addEventListener("mouseleave", function () { if (symMeta) symMeta.innerHTML = symMetaChosen; });
+      // A mouse over it, or the keyboard on it, previews the meaning; leaving restores whatever is chosen.
+      // NEVER on touch: the longer text moves this row up mid-tap, so the tap missed the button it began
+      // on (Android), and iPhones swallow a tap whose hover changed the page. Both needed a second tap.
+      b.addEventListener("pointerenter", function (e) { if (symMeta && e.pointerType === "mouse") symMeta.innerHTML = symMetaFor(key); });
+      b.addEventListener("focus", function () { if (symMeta && b.matches(":focus-visible")) symMeta.innerHTML = symMetaFor(key); });
+      b.addEventListener("pointerleave", function (e) { if (symMeta && e.pointerType === "mouse") symMeta.innerHTML = symMetaChosen; });
       b.addEventListener("blur", function () { if (symMeta) symMeta.innerHTML = symMetaChosen; });
       symRail.appendChild(b);
     });
@@ -265,7 +270,7 @@
     root.classList.toggle("is-lightshell", sd.mark === "dark");
 
     if (srLive) {
-      srLive.textContent = "Five beads on " + (/^[aeiou]/i.test(sd.name) ? "an " : "a ") + sd.name.toLowerCase() +
+      srLive.textContent = "Six people on " + (/^[aeiou]/i.test(sd.name) ? "an " : "a ") + sd.name.toLowerCase() +
         " bracelet. Now editing " + (real || p.ghost) + ": " +
         (!cut ? "blank, no mark chosen yet" : cut.type === "adinkra" ? SYM[cut.sym].name : cut.type === "initials" ? "initials " + cut.text : "their own artwork") + ".";
     }
@@ -274,7 +279,7 @@
   /* ---------- the wizard: colours → the six beads → save ---------- */
   var step = "colors";
   var STEP_COPY = {
-    colors: { eyebrow: "Make it yours", title: 'Choose your <span class="gold-ink">colours.</span>' },
+    colors: { eyebrow: "Make it yours", title: 'Choose your <span class="gold-ink">colors.</span>' },
     beads:  { eyebrow: "Make it yours", title: 'Who are your <span class="gold-ink">six?</span>' },
     save:   { eyebrow: "Almost done",   title: 'Save your <span class="gold-ink">six.</span>' }
   };
@@ -391,10 +396,10 @@
         if (out.length > 280000) { upSay("That shape traced too complex to cut. Simplify the image.", true); return; }
         // manufacturability: islands (enclosed pieces fall out of a real cut) + thin strokes
         var islands = countIslands(out);
-        var thin = thinStrokeShare(paths, vb);
+        var thin = thinStrokeShare(paths);
         var warn = [];
-        if (islands > 0) warn.push(islands + " enclosed piece" + (islands > 1 ? "s" : "") + " removed, they’d fall out of a real cut");
-        if (thin > 0.75) warn.push("most of this is thinner than 0.8 mm and may not survive manufacturing");
+        if (islands > 0) warn.push(islands + " enclosed piece" + (islands > 1 ? "s" : "") + " removed, " + (islands > 1 ? "they’d" : "it’d") + " fall out of a real cut");
+        if (thin > 0.5) warn.push("Most of this is thinner than 0.8 mm and may not survive manufacturing");
         D.setCut(selected, { type: "upload", svg: out });
         boxFocus(D.beadNode(selected));
         upSay(warn.length ? warn.join(". ") + "." : "Traced. Cut onto the bead.", warn.length > 0);
@@ -417,36 +422,32 @@
     return extra;
   }
 
-  /* thin-stroke share via raster erosion: draw the cut at 20 px/mm inside the 7.6 mm
-     window, blur by half the minimum feature and re-threshold. Every shape loses its
-     edge band this way (loss ≈ perimeter × blur), so the warning only fires when nearly
-     ALL the ink erodes — i.e. the strokes themselves are sub-minimum. */
-  function thinStrokeShare(paths, vb) {
+  /* How much of the mark is narrower than 0.8 mm once it is cut. The mark is drawn at the size the
+     engine cuts it (its own bounds fill the 7.6 mm window; the picture's margins don't count), then a
+     0.8 mm disc is rolled round inside it: whatever the disc can't reach is too thin. Outlines only:
+     enclosed pieces are dropped from an uploaded cut. */
+  function thinStrokeShare(paths) {
     try {
-      var parts = vb.split(/\s+/).map(Number), vw = parts[2] || 100, vh = parts[3] || 100;
-      var mmPerUnit = 7.6 / Math.max(vw, vh), pxPerMm = 20;
-      var W = Math.max(8, Math.round(vw * mmPerUnit * pxPerMm)), H = Math.max(8, Math.round(vh * mmPerUnit * pxPerMm));
+      var marks = paths.map(function (el) { return el.getAttribute("d").split(/(?=M)/i)[0]; });
+      var NS = "http://www.w3.org/2000/svg", probe = document.createElementNS(NS, "svg"), grp = document.createElementNS(NS, "g");
+      probe.setAttribute("style", "position:absolute;width:0;height:0;visibility:hidden"); probe.appendChild(grp);
+      marks.forEach(function (m) { var p = document.createElementNS(NS, "path"); p.setAttribute("d", m); grp.appendChild(p); });
+      document.body.appendChild(probe); var box = grp.getBBox(); probe.remove();
+      var N = 152, R = 8, PAD = 2, k = N / Math.max(box.width, box.height);       // 20 px per mm: 7.6 mm across, a 0.4 mm radius
+      var W = Math.ceil(box.width * k) + PAD * 2, H = Math.ceil(box.height * k) + PAD * 2;
       var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
       var g = cv.getContext("2d");
-      var p2 = new Path2D(); paths.forEach(function (el) { p2.addPath(new Path2D(el.getAttribute("d"))); });
-      g.setTransform(mmPerUnit * pxPerMm, 0, 0, mmPerUnit * pxPerMm, 0, 0);
-      g.fillStyle = "#000"; g.fill(p2);
-      var before = inkCount(g, W, H);
-      if (!before) return 0;
-      var blurPx = 0.4 * pxPerMm;                          // half of 0.8 mm
-      var cv2 = document.createElement("canvas"); cv2.width = W; cv2.height = H;
-      var g2 = cv2.getContext("2d");
-      g2.filter = "blur(" + blurPx + "px)";
-      g2.drawImage(cv, 0, 0);
-      var d = g2.getImageData(0, 0, W, H).data, after = 0;
-      for (var i = 3; i < d.length; i += 4) if (d[i] > 245) after++;
-      return Math.max(0, (before - after) / before);
+      g.setTransform(k, 0, 0, k, PAD - box.x * k, PAD - box.y * k); g.fillStyle = "#000";
+      marks.forEach(function (m) { g.fill(new Path2D(m)); });
+      var d = g.getImageData(0, 0, W, H).data, ink = new Uint8Array(W * H), reach = new Uint8Array(W * H), disc = [], total = 0, ok = 0, x, y, n;
+      for (n = 0; n < ink.length; n++) if (d[n * 4 + 3] > 127) { ink[n] = 1; total++; }
+      if (!total) return 0;
+      for (y = -R; y <= R; y++) for (x = -R; x <= R; x++) if (x * x + y * y <= R * R) disc.push([x, y]);
+      var fits = function (cx, cy) { return disc.every(function (o) { var X = cx + o[0], Y = cy + o[1]; return X >= 0 && Y >= 0 && X < W && Y < H && ink[Y * W + X]; }); };
+      for (y = R; y < H - R; y++) for (x = R; x < W - R; x++) if (ink[y * W + x] && fits(x, y)) disc.forEach(function (o) { reach[(y + o[1]) * W + x + o[0]] = 1; });
+      for (n = 0; n < ink.length; n++) if (ink[n] && reach[n]) ok++;
+      return 1 - ok / total;
     } catch (e) { return 0; }
-  }
-  function inkCount(g, W, H) {
-    var d = g.getImageData(0, 0, W, H).data, c = 0;
-    for (var i = 3; i < d.length; i += 4) if (d[i] > 8) c++;
-    return c;
   }
 
   /* the manufacturing file for the selected person's cut — the same artwork on the
@@ -601,6 +602,12 @@
           saveStatus.textContent = r && r.reason === "email" ? "A real email, please." : "Hmm, that didn’t go through. Try again in a moment?";
         }
       });
+    });
+
+    // back from Buttondown, the page comes back as it was left: the "taking you there" line is over
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted || !saveBtn) return;
+      saveBtn.disabled = false; saveStatus.textContent = "";
     });
 
     /* The box has closed and the panel is up: present the selected person's bead. */

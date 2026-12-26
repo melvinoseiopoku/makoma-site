@@ -7,28 +7,35 @@
    ============================================================ */
 (function () {
   var DEF_SYMS = ["sankofa", "aya", "nsoroma", "gye_nyame", "nkyinkyim", "akoma"];
-  var EXT  = { sankofa: "webp", aya: "webp", nsoroma: "webp", gye_nyame: "webp", nkyinkyim: "webp", akoma: "webp", akoma_ntoaso: "webp", nkonsonkonson: "webp" };
   var DEF_FILL = ["akoma_ntoaso", "nkonsonkonson"];
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function mount(strap, live, opts) {
     opts = opts || {};
-    // optional (the landing's symbol ring, 2026-10-13): its own bead list and fillers
-    var SYMS = opts.symbols || DEF_SYMS, FILL = opts.fillers || DEF_FILL;
+    // optional (the landing's symbol ring, 2026-10-13): its own bead list and fillers, the beads' names, and
+    // endless: it turns past the last bead back to the first, however many symbols there are
+    var SYMS = opts.symbols || DEF_SYMS, FILL = opts.fillers || DEF_FILL, NAMES = opts.names || null, endless = !!opts.endless;
     var slots = [];
     for (var i = 0; i < SYMS.length; i++) {
       var s = document.createElement("span"); s.className = "bx-slot"; s.dataset.i = String(i);
       s.innerHTML = '<button class="bx-tagbtn" type="button" aria-label="Bead ' + (i + 1) + '"><span class="bx-tg">+</span></button>' +
-        '<button class="bx-bead" type="button" aria-label="Bead ' + (i + 1) + '"><span class="bx-orb">' +
-        '<img class="bx-base" src="assets/beads/' + SYMS[i] + "." + EXT[SYMS[i]] + '" alt="" width="256" height="256">' +
-        '<img class="bx-lit" src="assets/beads/' + SYMS[i] + "_glow." + EXT[SYMS[i]] + '" alt="" width="256" height="256"></span></button>';
+        '<button class="bx-bead" type="button" aria-label="Bead ' + (i + 1) + '"><span class="bx-orb"></span></button>';
       strap.appendChild(s); slots.push(s);
+    }
+    function pictures() {                             // the flat ring's bead photos: fetched only when the flat ring is what shows
+      slots.forEach(function (s, i) {
+        s.querySelector(".bx-orb").innerHTML = ["", "_glow"].map(function (g) { return '<img class="' + (g ? "bx-lit" : "bx-base") + '" src="assets/beads/' + SYMS[i] + g + '.webp?v=2" alt="" width="256" height="256">'; }).join("");
+      });
     }
     var ring = { off: 0, target: 0, drag: false, id: null, x0: 0, o0: 0, moved: 0, raf: 0, eat: false, N: slots.length, focusTarget: null };
     var STEP = (Math.PI * 2) / slots.length, ring3d = false;
 
-    function stationOf(i) { return ring.focusTarget ? ring.focusTarget(i) : i; }
+    function stationOf(i) {
+      var t = ring.focusTarget ? ring.focusTarget(i) : i;
+      return endless ? t + slots.length * Math.round((ring.target - t) / slots.length) : t;   // the short way round
+    }
     function clamp(t) {                                // turning stops at the circle's own beads
+      if (endless) return t;
       var a = stationOf(0), b = stationOf(live - 1), lo = Math.min(a, b), hi = Math.max(a, b);
       return Math.max(lo, Math.min(hi, t));
     }
@@ -36,9 +43,9 @@
     function personName(i) { return i === 0 ? "You" : "Person " + (i + 1); }
     function relabel(i) {
       var s = slots[i], off = i >= live, b = s.querySelector(".bx-bead"), t = s.querySelector(".bx-tagbtn");
-      var text = personName(i) + (labels[i] ? ", " + labels[i] : ", no country yet");
+      var text = NAMES ? NAMES[i] : personName(i) + (labels[i] ? ", " + labels[i] : ", no country yet");
       b.setAttribute("aria-label", text); t.setAttribute("aria-label", "Country for " + text);
-      b.tabIndex = off ? -1 : 0; t.tabIndex = off ? -1 : 0;
+      b.tabIndex = off || NAMES ? -1 : 0; t.tabIndex = off || NAMES ? -1 : 0;   // named beads: the ring takes the arrow keys as one
       s.setAttribute("aria-hidden", off ? "true" : "false");
     }
     function setLive(n) {
@@ -49,7 +56,7 @@
     function layout() {
       if (ring3d) return;
       var w = strap.clientWidth || 1, h = strap.clientHeight || 1, slotW = slots[0].offsetWidth || 96;
-      var Rx = Math.min(slotW * 1.28, w * 0.42), Ry = Math.max(16, Math.min(slotW * 0.34, h * 0.22));
+      var Rx = Math.min(slotW * 0.16 * Math.max(8, slots.length), w * 0.42), Ry = Math.max(16, Math.min(slotW * 0.34, h * 0.22));
       var frontIdx = -1, frontCos = -2;
       for (var i = 0; i < slots.length; i++) {
         var a = (i - ring.off) * STEP, c = Math.cos(a), sn = Math.sin(a), st = slots[i].style;
@@ -106,7 +113,7 @@
       if (e.key === "ArrowRight") { e.preventDefault(); userTurn(); ringBy(ring3d ? -1 : 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); userTurn(); ringBy(ring3d ? 1 : -1); }
     });
-    slots.forEach(function (s, i) { s.addEventListener("click", function () { if (!ring3d && s.getAttribute("data-front") !== "1") userFocus(i); }); });
+    slots.forEach(function (s, i) { s.addEventListener("click", function () { if ((!ring3d || NAMES) && s.getAttribute("data-front") !== "1") userFocus(i); }); });
 
     setLive(live); layout();
     addEventListener("resize", layout, { passive: true });
@@ -116,18 +123,18 @@
     if (canGL && !reduce) {
       strap.classList.add("bx-upgrading");
       var saved = { N: ring.N, focusTarget: ring.focusTarget, off: ring.off, target: ring.target };
-      import("./beadring3d.js?v=3").then(function (m) {
+      import("./beadring3d.js?v=4").then(function (m) {
         return m.initBeadRing3D({ strap: strap, slots: slots, ring: ring, onFront: onFront, focus: userFocus,
-          wasDrag: function () { return ring.moved > 6; }, models: SYMS, fillers: FILL, isOff: function (i) { return i >= live; } });
+          wasDrag: function () { return ring.moved > 6; }, models: SYMS, fillers: FILL, isOff: endless ? null : function (i) { return i >= live; } });
       }).then(function () { ring3d = true; strap.classList.remove("bx-upgrading"); ringTo(stationOf(0)); window.dispatchEvent(new Event("resize")); })
         .catch(function (e) {
           // the initializer rewrites the station mapping before the models load; undo all of it
           console.warn("[pilotring] staying on the CSS ring:", e);
           ring.N = saved.N; ring.focusTarget = saved.focusTarget; ring.off = saved.off; ring.target = saved.target; ring3d = false;
           var gl = strap.querySelector("canvas.bx-gl"); if (gl) gl.remove();
-          strap.classList.remove("bx-upgrading", "bx-3d"); layout();
+          strap.classList.remove("bx-upgrading", "bx-3d"); pictures(); layout();
         });
-    }
+    } else pictures();
 
     return {
       focus: focus, setLive: setLive,

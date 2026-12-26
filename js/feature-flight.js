@@ -5,7 +5,7 @@
    blurred tail stretches behind it, and the "air" never stops working on the shape (the
    trailing side flutters and is dragged back, the nose is pushed in, the whole icon bobs and
    tilts into the wind). Every HOLD ms the drag spikes and pulls the outline into the next
-   feature: voice -> pulse -> alert -> color -> shortcuts -> notes.
+   feature: voice -> pulse -> alert -> color -> music -> shortcuts -> notes -> ask.
 
    The morph: each icon is up to three strokes sampled to N points along their length, paired
    longest-to-longest; loops are cut where the next line begins (or opened where the line
@@ -15,7 +15,7 @@
    Markup (any page):
      <div class="fm"><button class="fm-ic"><svg viewBox="0 0 240 90" ...></svg></button><p class="fm-name"></p></div>
      <p class="fx-cap"></p>
-     <div class="fm-dots"><button class="fm-dot"></button> x6</div>
+     <div class="fm-dots"><button class="fm-dot"></button> x8</div>
    The caption and dots are found in the .fm element's parent. Tap the icon = next, a dot = jump.
    Real-delta clock; stops off screen or in a hidden tab; reduced motion = a still icon that
    swaps on tap.
@@ -27,8 +27,10 @@
     { n: "Pulse", c: "Touch a bead. Their bracelet lights up.", d: ["M3 12h4l2.2-5.5 4.4 11 2.2-5.5H21"] },
     { n: "Alert", c: "Double-tap the hub to alert your trusted circle.", d: ["M6 16v-5a6 6 0 1 1 12 0v5l1.6 2H4.4z", "M10 20.5a2 2 0 0 0 4 0"] },
     { n: "Color", c: "Your color, glowing on their wrist.", d: ["M12 3s6.2 6.6 6.2 11.1a6.2 6.2 0 0 1-12.4 0C5.8 9.6 12 3 12 3z"] },
+    { n: "Music", c: "The beads move with the music around you.", d: ["M9 17.6V6.2l10-2.1v11.6", "M9 17.6a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0z", "M19 15.7a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 0 1 5.2 0z"] },
     { n: "Shortcuts", c: "Set up phone shortcuts in the M’AKOMA app.", d: ["M9.6 2.5h4.8a2.6 2.6 0 0 1 2.6 2.6v13.8a2.6 2.6 0 0 1-2.6 2.6H9.6A2.6 2.6 0 0 1 7 18.9V5.1a2.6 2.6 0 0 1 2.6-2.6z", "M11 18.6h2"] },
-    { n: "Notes", c: "Save personal voice notes.", d: ["M4 5.5h16v10.5H9.5L4 20z", "M8.5 9.5h7", "M8.5 12.5h4.5"] }
+    { n: "Notes", c: "Save personal voice notes.", d: ["M4 5.5h16v10.5H9.5L4 20z", "M8.5 9.5h7", "M8.5 12.5h4.5"] },
+    { n: "Ask", c: "Ask a question. Your bracelet answers.", d: ["M11 4.2c.9 5.2 3.2 7.5 8.4 8.4c-5.2.9-7.5 3.2-8.4 8.4c-.9-5.2-3.2-7.5-8.4-8.4c5.2-.9 7.5-3.2 8.4-8.4z", "M19.2 2.8v4.4", "M17 5h4.4"] }
   ];
   var K = 3, N = 72, HOLD = 1900, MORPH = 900, W = 240, H = 90, CX = 120, CY = 45, SC = 2.45;
   var NEAR = 4, FAR = 5, STEP = 2, NSTREAK = 14;

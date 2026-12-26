@@ -35,7 +35,7 @@
 <script type="importmap">
 { "imports": { "three": "./assets/vendor/three/three.module.js", "three/addons/": "./assets/vendor/three/addons/" } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 <script>
   /* Founder Pilot settings. mode "apply" = free application (this phase). mode "checkout" =
      the Preorder button and embedded Stripe Checkout (payment-invitation week; needs the
@@ -184,8 +184,10 @@
       <button type="button" class="fm-dot" data-i="1" aria-label="Pulse"></button>
       <button type="button" class="fm-dot" data-i="2" aria-label="Alert"></button>
       <button type="button" class="fm-dot" data-i="3" aria-label="Color"></button>
-      <button type="button" class="fm-dot" data-i="4" aria-label="Shortcuts"></button>
-      <button type="button" class="fm-dot" data-i="5" aria-label="Notes"></button>
+      <button type="button" class="fm-dot" data-i="4" aria-label="Music"></button>
+      <button type="button" class="fm-dot" data-i="5" aria-label="Shortcuts"></button>
+      <button type="button" class="fm-dot" data-i="6" aria-label="Notes"></button>
+      <button type="button" class="fm-dot" data-i="7" aria-label="Ask"></button>
     </div>
 
     <div class="bt" aria-label="Availability">
@@ -207,8 +209,7 @@
 
   <!-- ============ APPLICATION (one question at a time) ============ -->
   <!-- ============ PREORDER (mode: countdown) ============ -->
-  <!-- One screen: film, a line, a clock, a door. Everything else is on
-       pilot-details.html. Text here is always light: the scrim is dark in BOTH
+  <!-- One screen: film, a line, a clock, a door. Text here is always light: the scrim is dark in BOTH
        themes, so this section opts out of the light palette on purpose. -->
   <section class="pre" id="preorder" hidden>
     <video class="pre-bg" autoplay muted loop playsinline preload="metadata"
@@ -250,7 +251,7 @@
 
       <div class="pre-bottom">
         <div class="pre-acts" id="cdBeforeOpen">
-          <a class="btn btn-gold pre-cta" href="pilot-details.html">
+          <a class="btn btn-gold pre-cta" href="/#pilot">
             Get the details
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -429,11 +430,11 @@
     </div>
   </footer>
 
-<script src="js/glyphs.js"></script>
-<script src="js/main.js?v=legal-20261120"></script>
-<script src="js/pilotring.js?v=6"></script>
+<script src="js/glyphs.js?v=2"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
+<script src="js/pilotring.js?v=7"></script>
 <script src="js/pilot-analytics.js?v=2"></script>
-<script src="js/feature-flight.js?v=3" defer></script>
+<script src="js/feature-flight.js?v=4" defer></script>
 <script>
   (function () {
     if (!new URLSearchParams(location.search).get("session_id")) {

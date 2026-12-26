@@ -57,7 +57,7 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 <script type="importmap">
 {
   "imports": {
@@ -80,7 +80,7 @@
       "alternateName": "Akoma",
       "url": "https://makoma.io/",
       "logo": "https://makoma.io/assets/logo/icon-gold.svg?v=warm-gold-20261022",
-      "image": "https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022",
+      "image": "https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224",
       "description": "M'AKOMA is beaded technology: a jewelry-first wearable where the few people you choose live as beads on your wrist: their light, their pulse, their voice. No feed, no algorithm, no filter.",
       "slogan": "The People You Carry",
       "email": "hello@makoma.io",
@@ -103,7 +103,7 @@
       "name": "M'AKOMA",
       "alternateName": "Akoma",
       "description": "M'AKOMA is beaded technology: a jewelry-first wearable where the few people you choose live as beads on your wrist: their light, their pulse, their voice. The first product in a new wearable form factor. No feed, no algorithm, no filter.",
-      "image": "https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022",
+      "image": "https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224",
       "url": "https://makoma.io/",
       "category": "Wearable technology",
       "brand": { "@id": "https://makoma.io/#org" },
@@ -297,8 +297,10 @@
       <button type="button" class="fm-dot" data-i="1" aria-label="Pulse"></button>
       <button type="button" class="fm-dot" data-i="2" aria-label="Alert"></button>
       <button type="button" class="fm-dot" data-i="3" aria-label="Color"></button>
-      <button type="button" class="fm-dot" data-i="4" aria-label="Shortcuts"></button>
-      <button type="button" class="fm-dot" data-i="5" aria-label="Notes"></button>
+      <button type="button" class="fm-dot" data-i="4" aria-label="Music"></button>
+      <button type="button" class="fm-dot" data-i="5" aria-label="Shortcuts"></button>
+      <button type="button" class="fm-dot" data-i="6" aria-label="Notes"></button>
+      <button type="button" class="fm-dot" data-i="7" aria-label="Ask"></button>
     </div>
   </div>
 </section>
@@ -342,13 +344,13 @@
           </picture>
           <figcaption>Golden hour</figcaption>
         </figure>
-        <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="2 of 4: In colour" aria-hidden="true">
+        <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="2 of 4: In color" aria-hidden="true">
           <picture>
             <source type="image/avif" srcset="assets/img/handmade/s-colours-600.avif 600w, assets/img/handmade/s-colours-1000.avif 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)" />
             <img src="assets/img/handmade/s-colours-600.webp" srcset="assets/img/handmade/s-colours-600.webp 600w, assets/img/handmade/s-colours-1000.webp 1000w" sizes="(min-width:492px) 460px, calc(100vw - 32px)"
                  width="1000" height="1250" loading="lazy" decoding="async" alt="Blue, pink and mint pilot bracelets on a wooden table" />
           </picture>
-          <figcaption>In colour</figcaption>
+          <figcaption>In color</figcaption>
         </figure>
         <figure class="hm-slide" data-dur="5" aria-roledescription="slide" aria-label="3 of 4: Packed by hand" aria-hidden="true">
           <picture>
@@ -372,7 +374,7 @@
     </div>
     <ol class="hm-chapters">
       <li><button type="button" class="is-on" aria-current="true"><span>01</span>Golden hour<i><b></b></i></button></li>
-      <li><button type="button"><span>02</span>In colour<i><b></b></i></button></li>
+      <li><button type="button"><span>02</span>In color<i><b></b></i></button></li>
       <li><button type="button"><span>03</span>Packed by hand<i><b></b></i></button></li>
       <li><button type="button"><span>04</span>Lit from inside<i><b></b></i></button></li>
     </ol>
@@ -476,13 +478,14 @@
 <section class="symring-sec" id="symbols" aria-labelledby="symbolsTitle">
   <div class="wrap">
     <p class="eyebrow" style="display:block; margin-bottom:18px;">The symbols</p>
-    <h2 class="symbols-title" id="symbolsTitle">Eight symbols.<br/><span class="gold-ink">Each one says something.</span></h2>
-    <!-- The REAL bead carousel (js/beadring3d.js?v=warm-gold-20261022 via js/pilotring.js): the app's cord and the eight CAD
-         beads in 3D, drag to turn. Melvin's call, more than once: this one, never a flat ring. Whatever
-         bead is at the front, its symbol is read out below. Mounted only when the section nears the
+    <h2 class="symbols-title" id="symbolsTitle">Eleven symbols.<br/><span class="gold-ink">Each one says something.</span></h2>
+    <!-- The REAL bead carousel (js/beadring3d.js via js/pilotring.js): the app's cord and CAD beads in 3D, drag to turn.
+         Eight beads, as on the bracelet; with more symbols than that, a bead changes its symbol behind the ring.
+         Melvin's call, more than once: this one, never a flat ring. Whatever bead is at the front, its symbol
+         is read out below. Mounted only when the section nears the
          screen, so the landing pays nothing for it up front. -->
     <div class="bx sym-bx">
-      <div class="bx-strap" id="symStrap" role="group" tabindex="0" aria-label="The eight symbols. Drag to turn the bracelet">
+      <div class="bx-strap" id="symStrap" role="group" tabindex="0" aria-label="The eleven symbols. Drag to turn the bracelet">
         <svg class="bx-cord" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="rgba(242,181,68,.20)" stroke-width="2" stroke-linecap="round" /></svg>
       </div>
     </div>
@@ -509,7 +512,7 @@
   <div class="build-bg-shade" aria-hidden="true"></div>
   <div class="build-bg-inner">
     <p class="build-bg-eyebrow">Building in public</p>
-    <h2 class="build-bg-title" id="buildTitle">I&rsquo;m assembling and manufacturing <span>the pilot bracelets.</span></h2>
+    <h2 class="build-bg-title" id="buildTitle">The pilot is built. <span>Now I&rsquo;m building what&rsquo;s next.</span></h2>
     <a class="btn btn-ig" href="https://www.instagram.com/makoma.io/" target="_blank" rel="me noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="18" height="18"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span>Follow the build</span></a>
   </div>
 </section>
@@ -570,11 +573,11 @@
       </details>
       <details class="faq-item">
         <summary>Do my friends need to buy one too?</summary>
-        <p>No. You buy one bracelet and invite your people to the M&rsquo;AKOMA app. They can reach you from the app on their phone, and when they get a bracelet of their own, it becomes two-way.</p>
+        <p>No. They use the <a href="/app">free app</a>, and it reaches your wrist. Pulses, Echoes and group chats work with no bracelet at all.</p>
       </details>
       <details class="faq-item">
         <summary>Is it a smartwatch or fitness tracker?</summary>
-        <p>No. M&rsquo;AKOMA is jewelry first: no screens, no feeds, no buzzing for every app. Just the few people you choose, with you all the time.</p>
+        <p>No. It&rsquo;s jewelry first: no screens, no feeds, no buzzing for every app. Just the few people you choose, with you all the time.</p>
       </details>
     </div>
   </div>
@@ -614,19 +617,19 @@
     }, { threshold: [0, 0.35, 0.6] }).observe(land);
   })();
 </script>
-<script src="js/glyphs.js"></script>
+<script src="js/glyphs.js?v=2"></script>
 <!-- design.js must precede main.js: it owns the shared design state that main.js
      reads when submitting the waitlist form. Classic scripts, not modules, because
      main.js is a classic IIFE and cannot import. -->
-<script src="js/main.js?v=legal-20261120"></script>
-<script src="js/feature-flight.js?v=3" defer></script>
-<script src="js/pilotring.js?v=6"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
+<script src="js/feature-flight.js?v=4" defer></script>
+<script src="js/pilotring.js?v=7"></script>
 <script>
   /* The symbol ring: mount the real carousel when the section nears the screen; the front bead's
      symbol, meaning and proverb follow it. Same words as main.js's BEADS. */
   (function () {
     var strap = document.getElementById("symStrap"); if (!strap || !window.PilotRing) return;
-    var SYMS = ["sankofa", "nkonsonkonson", "akoma_ntoaso", "akoma", "gye_nyame", "aya", "nsoroma", "nkyinkyim"];
+    var SYMS = ["sankofa", "nkonsonkonson", "akoma_ntoaso", "akoma", "gye_nyame", "aya", "nsoroma", "nkyinkyim", "tabono", "akoko_nan", "okodee_mmowere"];
     var TXT = {
       sankofa:       ["Return & retrieve", "Sankofa", "It is not wrong to go back for what you have forgotten.", "\u201cSe wo were fi na wosankofa a yenkyi.\u201d"],
       nkonsonkonson: ["Linked together", "Nkonsonkonson", "Unity and human bonds: we are chained together in life and in death.", "One link is weak; together, unbreakable."],
@@ -635,7 +638,10 @@
       gye_nyame:     ["Except God", "Gye Nyame", "Awe at what is greater than us: the supremacy of the divine.", "None has seen its beginning; none will see its end."],
       aya:           ["The fern", "Aya", "Endurance and resourcefulness: I have grown through hard ground.", "The fern thrives where others cannot."],
       nsoroma:       ["Child of the heavens", "Nsoroma", "A star: hope, and a light to steer by in the dark.", "I shine, guided by a light above."],
-      nkyinkyim:     ["The winding path", "Nkyinkyim", "Life twists and turns: adaptability, devotion, resilience.", "The road bends, and so do the wise."]
+      nkyinkyim:     ["The winding path", "Nkyinkyim", "Life twists and turns: adaptability, devotion, resilience.", "The road bends, and so do the wise."],
+      tabono:        ["The paddle", "Tabono", "Persistence and hard work: keep paddling, and you will arrive.", "Every stroke moves the boat."],
+      akoko_nan:     ["The hen\u2019s foot", "Akoko Nan", "Care and discipline: a firm step, and never a harsh one.", "The hen treads on her chicks, never to harm them."],
+      okodee_mmowere: ["The eagle\u2019s talons", "Okodee Mmowere", "Bravery and strength: a grip that never lets go.", "What the eagle holds, it keeps."]
     };
     var sec = document.getElementById("symbols"), info = sec.querySelector(".symring-info"),
         el = ["lit", "name", "meaning", "proverb"].map(function (k) { return sec.querySelector(".symring-" + k); });
@@ -649,12 +655,12 @@
     }
     function mount() {
       if (api) return;
-      api = window.PilotRing.mount(strap, SYMS.length, { symbols: SYMS, fillers: [], onFront: describe });
+      api = window.PilotRing.mount(strap, SYMS.length, { symbols: SYMS, fillers: [], endless: true, names: SYMS.map(function (k) { return TXT[k][1]; }), onFront: describe });
       api.focus(0);
     }
     function step(d) {   // each tap is one more bead, even while the ring is still turning
       if (!api) return;
-      want = Math.max(0, Math.min(SYMS.length - 1, want + d)); btnUntil = Date.now() + 1200; api.focus(want);
+      want = (want + d + SYMS.length) % SYMS.length; btnUntil = Date.now() + 1200; api.focus(want);
     }
     sec.querySelector(".symring-prev").addEventListener("click", function () { step(-1); });
     sec.querySelector(".symring-next").addEventListener("click", function () { step(1); });

@@ -1,7 +1,7 @@
 /* ============================================================
    The REAL bead carousel — a port of the app's Bracelet3DView, not an imitation.
-   Same assets (cord.usdz's baked guide pipes + the per-person CAD beads, converted to
-   GLB), same constants: 8 slots on ring R=2.058 z=0.132, bead axes mapped
+   Same assets (cord.usdz's baked guide pipes + the CAD bead, converted to GLB; the gold
+   symbols are cut from js/glyphs.js), same constants: 8 slots on ring R=2.058 z=0.132, bead axes mapped
    +X(holes)→tangent · +Y(grooves)→ring-axis · +Z(symbol)→radial-out, ring laid flat
    with a -90° X tilt, camera fov 40 at (0, 0.7, 6.9), and the app's three-light rig.
 
@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 
 // Bracelet3DView.beadPos — verbatim
 const BEAD_POS = [
@@ -41,8 +42,8 @@ export async function initBeadRing3D(ctx) {
   // the app's cord: 8 wrap stations 45 deg apart; the station facing the camera after the
   // -90 deg X tilt is index 6 (scene angle 270 deg). Publishing these through the shared ring
   // state makes main.js's drag/settle/focus math station-true without forking any of it.
-  const APP_STEP = (Math.PI * 2) / SLOT_COUNT;
-  ring.N = SLOT_COUNT;
+  const APP_STEP = (Math.PI * 2) / SLOT_COUNT, MANY = MODELS.length > SLOT_COUNT;
+  ring.N = MANY ? MODELS.length : SLOT_COUNT;
   ring.focusTarget = function (i) { return 6 - i; };
 
   const canvas = document.createElement("canvas");
@@ -85,24 +86,35 @@ export async function initBeadRing3D(ctx) {
   const matCord  = new THREE.MeshStandardMaterial({ color: 0x070706, roughness: 0.92, metalness: 0.0 });
   const matGold  = new THREE.MeshStandardMaterial({ color: 0xFFC928, roughness: 0.33, metalness: 1.0, emissive: 0x4d3a13, emissiveIntensity: 1 });
 
-  const cordG = await load("assets/models/carousel/cord.glb");
+  // The gold symbol: the designer's own drawing (js/glyphs.js, checked against the real beads), laid on the dome.
+  const MM = 0.0665976, FACE = 7.28 * MM, SPAN = 7.05 * MM, SMALLER = { nkyinkyim: 0.86 };   // a solid block reads bigger than it is
+  const drawn = {};
+  function symbolGeo(key) {
+    if (drawn[key]) return drawn[key];
+    const g = (window.ADINKRA_PATHS || {})[key];
+    if (!g) throw new Error("no drawing for " + key);
+    const svg = new SVGLoader().parse('<svg xmlns="http://www.w3.org/2000/svg">' + g.paths.map((d) => '<path d="' + d + '"/>').join("") + "</svg>");
+    const geo = new THREE.ShapeGeometry(svg.paths.flatMap((p) => SVGLoader.createShapes(p)), 10);
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox, k = SPAN * (SMALLER[key] || 1) / Math.max(max.x - min.x, max.y - min.y);
+    geo.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(k, -k, 1).translate(0, 0, FACE);
+    const ix = geo.index.array;                          // the page's y runs down, so the triangles turn over with it
+    for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
+    geo.computeBoundingSphere();
+    return (drawn[key] = geo);
+  }
+
+  const [cordG, beadG] = await Promise.all([load("assets/models/carousel/cord.glb"), load("assets/models/carousel/bead.glb")]);
   cordG.scene.traverse((o) => { if (o.isMesh) o.material = matCord; });
   ringNode.add(cordG.scene);
+  let bodyGeo = null;
+  beadG.scene.traverse((o) => { if (o.isMesh) bodyGeo = o.geometry; });
 
-  const beads = [];
-  for (let slot = 0; slot < MODELS.length; slot++) {
-    const g = await load(`assets/models/carousel/${MODELS[slot]}.glb`);
-    const bead = g.scene;
-    const golds = [], mats = [];
-    bead.traverse((o) => {
-      if (!o.isMesh) return;
-      const m = o.material, name = ((m && m.name) || "").toLowerCase();
-      const isGold = name.includes("gold") || name.includes("brass") || (m && m.metalness > 0.5);
-      o.material = isGold ? matGold.clone() : (isOff ? matBlack.clone() : matBlack);
-      if (isGold) golds.push(o.material);
-      if (isOff) mats.push(o.material);
-    });
-    const [px, py, pz] = BEAD_POS[slot];
+  function makeBead(station, key, lit) {
+    const bead = new THREE.Group(), gold = matGold.clone(), body = isOff && lit ? matBlack.clone() : matBlack;
+    const inlay = new THREE.Mesh(symbolGeo(key), gold);
+    bead.add(new THREE.Mesh(bodyGeo, body), inlay);
+    const [px, py, pz] = BEAD_POS[station];
     const phi = Math.atan2(py, px), c = Math.cos(phi), s = Math.sin(phi);
     // rotation matrix columns exactly as the app builds them
     const rot = new THREE.Matrix4().set(
@@ -114,38 +126,31 @@ export async function initBeadRing3D(ctx) {
     bead.position.set(px, py, pz);
     bead.scale.setScalar(BEAD_SCALE);
     ringNode.add(bead);
-    beads.push({ slot, node: bead, golds, mats });
+    return { station, slot: station, node: bead, inlay, golds: [gold], mats: isOff ? [gold, body] : [] };
   }
-  for (let f = 0; f < FILLERS.length; f++) {
-    const slot = MODELS.length + f;                    // stations 5, 6, 7
-    const g = await load(`assets/models/carousel/${FILLERS[f]}.glb`);
-    const bead = g.scene;
-    bead.traverse((o) => {
-      if (!o.isMesh) return;
-      const m = o.material, name = ((m && m.name) || "").toLowerCase();
-      const isGold = name.includes("gold") || name.includes("brass") || (m && m.metalness > 0.5);
-      o.material = isGold ? matGold.clone() : matBlack;
-      if (isGold) { o.material.emissive.setRGB(0.30, 0.225, 0.075); o.material.emissiveIntensity = 0.55; }
-    });
-    const [px, py, pz] = BEAD_POS[slot];
-    const phi = Math.atan2(py, px), c = Math.cos(phi), s = Math.sin(phi);
-    const rot = new THREE.Matrix4().set(
-      -s, 0, c, 0,
-       c, 0, s, 0,
-       0, 1, 0, 0,
-       0, 0, 0, 1);
-    bead.quaternion.setFromRotationMatrix(rot);
-    bead.position.set(px, py, pz);
-    bead.scale.setScalar(BEAD_SCALE);
-    ringNode.add(bead);
-    // NOT pushed into `beads`: fillers are scenery — no slot DOM, no front detection, no glow swap
+  const beads = [];
+  for (let i = 0; i < Math.min(MODELS.length, SLOT_COUNT); i++) beads.push(makeBead(i, MODELS[i], true));
+  // the fillers are scenery, NOT pushed into `beads`: no slot DOM, no front detection, no glow swap
+  for (let f = 0; f < FILLERS.length && beads.length + f < SLOT_COUNT; f++) {
+    const { golds } = makeBead(MODELS.length + f, FILLERS[f], false);
+    golds[0].emissive.setRGB(0.30, 0.225, 0.075); golds[0].emissiveIntensity = 0.55;
+  }
+  // More symbols than beads: each bead carries the symbol nearest the front, and takes its next one
+  // straight behind the ring, where its face looks away from the visitor.
+  const COUNT = MODELS.length, geos = MANY ? MODELS.map(symbolGeo) : null;
+  function dressBeads() {
+    const c = ring.focusTarget(0) - ring.off;            // which symbol is at the front, counted without end
+    for (const b of beads) {
+      const j = b.station + SLOT_COUNT * Math.round((c - b.station) / SLOT_COUNT), k = ((j % COUNT) + COUNT) % COUNT;
+      if (k !== b.slot) { b.slot = k; b.inlay.geometry = geos[k]; }
+    }
   }
 
-  let lastW = 0, lastH = 0;
+  let lastW = 0, lastH = 0, drawnOff = NaN;             // drawnOff: the turn the picture on screen was drawn at
   const resize = () => {
     const w = strap.clientWidth || 1, h = strap.clientHeight || 1;
     if (w === lastW && h === lastH) return;   // a phone's address bar fires resize mid-scroll; setSize would wipe the canvas
-    lastW = w; lastH = h;
+    lastW = w; lastH = h; drawnOff = NaN;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -156,14 +161,15 @@ export async function initBeadRing3D(ctx) {
   // applyPresence: front bead's gold glows, the rest dim — the app's exact colours
   const GOLD_ON = new THREE.Color(0.78, 0.58, 0.20), GOLD_DIM = new THREE.Color(0.30, 0.225, 0.075);
   let lastFront = -1;
-  const _v = new THREE.Vector3();
+  const _v = new THREE.Vector3(), shown = [];
 
-  let raf = 0, running = false, scrolling = false, scrollT = 0, drawnOff = NaN;
+  let raf = 0, running = false, scrolling = false, scrollT = 0;
   addEventListener("scroll", () => { scrolling = true; clearTimeout(scrollT); scrollT = setTimeout(() => { scrolling = false; }, 160); }, { passive: true });
   function frame() {
     raf = requestAnimationFrame(frame);
-    if (scrolling && ring.off === drawnOff) return;   // solid scroll: a still ring holds its frame while the page moves
+    if ((scrolling || !isOff) && ring.off === drawnOff) return;   // a still ring holds its frame: nothing to draw, and the page scrolls solid
     drawnOff = ring.off;
+    if (MANY) dressBeads();
     // main.js's ring.off IS the angle, in bead-steps; the ring spins about its local Z
     ringNode.rotation.z = ring.off * APP_STEP;
     // project every bead to the strap's pixel space and park its DOM slot there, so the
@@ -174,6 +180,7 @@ export async function initBeadRing3D(ctx) {
       b.node.getWorldPosition(_v);
       const wz = _v.z;
       if (wz > frontZ) { frontZ = wz; front = b.slot; }
+      if (MANY) shown[b.slot] = drawnOff;
       _v.project(camera);
       const x = (_v.x * 0.5) * w;                        // slot CSS centres at 50%/50% already
       const y = (-_v.y * 0.5) * h;
@@ -185,6 +192,7 @@ export async function initBeadRing3D(ctx) {
       sl.style.setProperty("--bx-o", (0.25 + 0.75 * depth).toFixed(3));
       sl.style.setProperty("--bx-z", String(Math.round(100 + depth * 100)));
     }
+    if (MANY) for (let j = 0; j < slots.length; j++) if (shown[j] !== drawnOff) slots[j].style.setProperty("--bx-o", "0");
     if (front !== lastFront) {
       lastFront = front;
       for (let j = 0; j < slots.length; j++) slots[j].setAttribute("data-front", j === front ? "1" : "0");
@@ -205,11 +213,13 @@ export async function initBeadRing3D(ctx) {
   // hidden carousel must not burn frames
   const io = new IntersectionObserver((es) => {
     for (const e of es) {
-      if (e.isIntersecting && !running) { running = true; frame(); }
+      if (e.isIntersecting && !running) { running = true; drawnOff = NaN; frame(); }
       else if (!e.isIntersecting && running) { running = false; cancelAnimationFrame(raf); }
     }
   }, { threshold: 0.05 });
   io.observe(strap);
+  document.addEventListener("visibilitychange", () => { drawnOff = NaN; });          // a phone may drop the picture while the tab is away
+  canvas.addEventListener("webglcontextrestored", () => { drawnOff = NaN; });
 
   // Taps land on the DRAWN beads, not on invisible DOM proxies: raycast the click into the
   // scene. The front bead presses (through its existing DOM button, so every handler and

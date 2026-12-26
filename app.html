@@ -14,7 +14,7 @@
 <meta property="og:title" content="Get M'AKOMA" />
 <meta property="og:description" content="Get M'AKOMA for Android and Apple." />
 <meta property="og:url" content="https://makoma.io/app" />
-<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022" />
+<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
 <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg?v=warm-gold-20261022" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png?v=warm-gold-20261022" />
 <link rel="apple-touch-icon" href="assets/logo/favicon-180.png?v=warm-gold-20261022" />
@@ -25,27 +25,28 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 <style>
   /* 2026-12-03 (Melvin: minimal, then "too plain"): Get M'AKOMA like a store page - the app
-     icon, two store buttons, and the app's own screens (the App Store listing's four). */
+     icon, two store buttons, and four of the app's own screens (2026-12-25: the 1.2 look). */
   .app-page .policy-wrap{ max-width:920px; }
   .app-hero{ max-width:440px; margin:0 auto; text-align:center; }
   .app-icon{ display:block; width:96px; height:96px; margin:6px auto 20px; border-radius:22.5%;
     border:1px solid rgba(255,255,255,.1); box-shadow:0 16px 44px -14px rgba(242,181,68,.42); }
-  .policy .app-hero h1{ margin:0 0 24px; }
+  .policy .app-hero h1{ margin:0 0 8px; }
+  .policy .app-free{ margin:0 0 24px; }
   .app-stores{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
   .policy a.app-store{ text-decoration:none; color:var(--ink); font-size:1rem; font-weight:600; padding:1em 1.2em; gap:.55em; }
   @media (hover:hover){ .policy a.app-store:hover{ color:var(--gold-bright); } }
   .app-store svg{ width:1.25em; height:1.25em; flex:none; }
   /* the screens: a strip to swipe on phones, a staggered row on wide screens */
-  .app-shots{ display:flex; gap:14px; margin:44px -28px 0; padding:8px 28px 30px; overflow-x:auto;
+  .app-shots{ display:flex; gap:14px; margin:44px -28px -34px; padding:8px 28px 64px; overflow-x:auto;   /* 64: the shadow ends inside the strip */
     scroll-snap-type:x mandatory; scroll-padding:0 28px; scrollbar-width:none; }
   .app-shots::-webkit-scrollbar{ display:none; }
   .app-shots img{ flex:0 0 auto; width:min(60vw, 250px); height:auto; scroll-snap-align:start;
     border-radius:12.5% / 5.75%; border:1px solid var(--line-soft); background:#f4efe4;
     box-shadow:0 26px 60px -30px rgba(0,0,0,.55); }
-  @media (max-width:520px){ .app-shots{ margin:40px -20px 0; padding:8px 20px 28px; scroll-padding:0 20px; } }
+  @media (max-width:520px){ .app-shots{ margin:40px -20px -36px; padding:8px 20px 64px; scroll-padding:0 20px; } }
   @media (min-width:900px){
     .app-shots{ justify-content:center; overflow:visible; margin:56px 0 0; padding:0 0 64px; }
     .app-shots img{ width:200px; }
@@ -91,6 +92,7 @@
 <div class="app-hero">
   <img class="app-icon" src="assets/img/app/icon.webp?v=20261203" width="256" height="256" alt="" />
   <h1>Get M&rsquo;AKOMA</h1>
+  <p class="app-free">Free. No bracelet needed.</p>
   <!-- Google Play (com.makoma.android) and the App Store (id6805613635); each link opens the
        visitor's own country store. Icons: Simple Icons 13.21.0 (CC0). -->
   <div class="app-stores">
@@ -101,12 +103,12 @@
   </div>
 </div>
 
-<!-- The App Store listing's four screenshots (demo people), 660 x 1434. -->
+<!-- Four screens of app 1.2 (the living silk, each person's own light) with its demo people, 660 x 1434. -->
 <div class="app-shots">
-  <img src="assets/img/app/screen-1-beads.webp?v=20261203" width="660" height="1434" alt="Your bracelet in the M&rsquo;AKOMA app" />
-  <img src="assets/img/app/screen-2-person.webp?v=20261203" width="660" height="1434" alt="Ama&rsquo;s bead: send a Pulse or a message" />
-  <img src="assets/img/app/screen-3-chats.webp?v=20261203" width="660" height="1434" alt="Your chats" />
-  <img src="assets/img/app/screen-4-family.webp?v=20261203" width="660" height="1434" alt="A family group chat" />
+  <img src="assets/img/app/screen-1-beads.webp?v=12-20261225" width="660" height="1434" alt="Your bracelet in the M&rsquo;AKOMA app" />
+  <img src="assets/img/app/screen-2-person.webp?v=12-20261225" width="660" height="1434" alt="Efua&rsquo;s bead: send a Pulse or a message" />
+  <img src="assets/img/app/screen-3-chats.webp?v=12-20261225" width="660" height="1434" alt="Your chats" />
+  <img src="assets/img/app/screen-4-family.webp?v=12-20261225" width="660" height="1434" alt="A family group chat" />
 </div>
 
 <div class="app-qr">
@@ -135,8 +137,8 @@
     </div>
   </footer>
 
-<script src="js/glyphs.js"></script>
-<script src="js/main.js?v=legal-20261120"></script>
+<script src="js/glyphs.js?v=2"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
 <script>
   /* Vercel Web Analytics — privacy-friendly, cookieless. Activates automatically once
      deployed to Vercel (enable Analytics in the project). Skipped on localhost. */

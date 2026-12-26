@@ -195,6 +195,7 @@ float glareBand(vec3 R, float tight) {
 const PANE_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vN;
+uniform float uDay;                                    // 1 on the light page
 ${GLARE_GLSL}
 void main() {
   vec3 V = normalize(cameraPosition - vW);
@@ -207,6 +208,9 @@ void main() {
   float alpha = 0.016 + 0.10 * f + 0.85 * g;
   vec3 col = mix(vec3(0.78, 0.94, 0.88), vec3(0.985, 1.0, 0.99), clamp(g * 2.0, 0.0, 1.0));
   col *= mix(vec3(1.0), vec3(0.85, 1.0, 0.94), f);     // subtle green absorption at grazing
+  // On a light page glass cannot add light (it came out as white paper): there it is a faint
+  // cool tint that deepens toward the rim, and only the glare stays bright.
+  if (uDay > 0.5) { alpha = 0.05 + 0.13 * f + 0.22 * g; col = mix(vec3(0.02, 0.055, 0.045), vec3(0.8, 0.86, 0.84), clamp(g * 1.6, 0.0, 1.0)); }
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.6));
 }
 `;
@@ -215,6 +219,7 @@ const EDGE_FRAG = /* glsl */ `
 precision highp float;
 varying vec3 vW, vN;
 varying vec3 vLp;
+uniform float uDay;
 ${GLARE_GLSL}
 float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; return fract(p * (p + p)); }
 float lnoise(float x) {
@@ -236,6 +241,7 @@ void main() {
   vec3 deep = vec3(0.10, 0.40, 0.31), pale = vec3(0.78, 0.98, 0.92);
   vec3 col = mix(deep, pale, clamp(0.30 + 0.55 * f + 0.9 * g, 0.0, 1.0)) * n;
   float alpha = clamp(0.34 + 0.38 * f + 0.5 * g, 0.0, 0.92) * (0.8 + 0.2 * n);
+  if (uDay > 0.5) col *= 0.2;                          // cut edges read dark and green against a light page
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -253,11 +259,12 @@ void main() {
 
 export function createVitrineFX(THREE) {
   const paneMaterial = () => new THREE.ShaderMaterial({
-    vertexShader: PANE_VERT, fragmentShader: PANE_FRAG,
+    vertexShader: PANE_VERT, fragmentShader: PANE_FRAG, uniforms: { uDay: day },
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
+  const day = { value: 0 };                            // shared by every pane and edge; hero3d keeps it on the page's theme
   const edgeMaterial = () => new THREE.ShaderMaterial({
-    vertexShader: EDGE_VERT, fragmentShader: EDGE_FRAG,
+    vertexShader: EDGE_VERT, fragmentShader: EDGE_FRAG, uniforms: { uDay: day },
     transparent: true, depthWrite: false, side: THREE.FrontSide,
   });
 
@@ -392,5 +399,5 @@ export function createVitrineFX(THREE) {
       get active() { return st.active; } };
   }
 
-  return { paneMaterial, edgeMaterial, createSmoke };
+  return { paneMaterial, edgeMaterial, createSmoke, day };
 }

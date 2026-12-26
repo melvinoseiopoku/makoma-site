@@ -8,7 +8,7 @@
   const PATHS = window.ADINKRA_PATHS || {};
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---- the eight beads: symbol, meaning, glow color, a sample person, a charm note ---- */
+  /* ---- the eleven symbols: name, meaning, glow color, a sample person, a charm note ---- */
   const BEADS = [
     { key:"sankofa",       person:"Maya",       name:"Sankofa",       lit:"Return & retrieve",
       meaning:"It is not wrong to go back for what you have forgotten.",
@@ -19,7 +19,7 @@
     { key:"akoma_ntoaso",  person:"Amara",      name:"Akoma Ntoaso",  lit:"Linked hearts",
       meaning:"Two hearts joined: agreement, partnership, an enduring bond.",
       proverb:"Hearts bound together beat as one.", color:"#ecb07a", note:440.00 },
-    { key:"akoma",         person:"Mum",        name:"Akoma",         lit:"The heart",
+    { key:"akoma",         person:"Mom",        name:"Akoma",         lit:"The heart",
       meaning:"Patience, love and the readiness to forgive: the seat of feeling.",
       proverb:"“Nya akoma”: take heart.", color:"#F2B544", note:392.00 },
     { key:"gye_nyame",     person:"Nana",       name:"Gye Nyame",     lit:"Except God",
@@ -34,6 +34,15 @@
     { key:"nkyinkyim",     person:"Adwoa",      name:"Nkyinkyim",     lit:"The winding path",
       meaning:"Life twists and turns: adaptability, devotion, resilience.",
       proverb:"The road bends, and so do the wise.", color:"#6aa6ff", note:1046.50 },
+    { key:"tabono",        person:"Efua",       name:"Tabono",        lit:"The paddle",
+      meaning:"Persistence and hard work: keep paddling, and you will arrive.",
+      proverb:"Every stroke moves the boat.", color:"#4fc3ae", note:329.63 },
+    { key:"akoko_nan",     person:"Abena",      name:"Akoko Nan",     lit:"The hen’s foot",
+      meaning:"Care and discipline: a firm step, and never a harsh one.",
+      proverb:"The hen treads on her chicks, never to harm them.", color:"#ef8f82", note:1174.66 },
+    { key:"okodee_mmowere", person:"Kwesi",     name:"Okodee Mmowere", lit:"The eagle’s talons",
+      meaning:"Bravery and strength: a grip that never lets go.",
+      proverb:"What the eagle holds, it keeps.", color:"#b9c3d4", note:293.66 },
   ];
 
   const PRESENCE = ["#F2B544","#f59e0b","#2dd4bf","#3b82f6","#34d399","#a78bfa","#ef4444"];
@@ -537,6 +546,11 @@
       say("Taking you to Buttondown to confirm…");
       setTimeout(() => { submit.disabled = true; submit.textContent = "Reserving…"; }, 0);
     });
+
+    // Back from Buttondown: the browser shows this page exactly as it was left, so the button
+    // was still off and still said "Reserving…". Every time the page is shown, it starts ready.
+    const ready = submit.textContent;
+    window.addEventListener("pageshow", () => { submit.disabled = false; submit.textContent = ready; say(""); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -577,9 +591,17 @@
 
   /* light / dark toggle (initial theme is set by an inline <head> script) */
   function setupTheme() {
+    const root = document.documentElement, bar = $('meta[name="theme-color"]'), nav = $("#nav");
+    // the phone browser's own bars match what is on screen: light in light mode, dark over the landing film (.nav--pre)
+    const paintBar = () => { bar.content = root.getAttribute("data-theme") === "light" && !(nav && nav.classList.contains("nav--pre")) ? "#f4efe4" : "#060607"; };
+    if (bar) {
+      const watch = new MutationObserver(paintBar);
+      watch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      if (nav) watch.observe(nav, { attributes: true, attributeFilter: ["class"] });
+      paintBar();
+    }
     const btn = $("#themeToggle"); if (!btn) return;
     btn.addEventListener("click", () => {
-      const root = document.documentElement;
       const toLight = root.getAttribute("data-theme") !== "light";
       root.setAttribute("data-theme", toLight ? "light" : "dark");
       try { localStorage.setItem("makoma-theme", toLight ? "light" : "dark"); } catch (e) {}
@@ -660,6 +682,8 @@
   var SAID = { camera: "", music: "", dnd: "", find: "", voice: "", home: "", sos: "" };
   var NAME = { camera: "Camera", music: "Music", dnd: "Do not disturb", find: "Find my phone",
                voice: "Voice note", home: "Lights", sos: "Alert my circle" };
+  var day = root.querySelector(".ph-clock span");   // the demo phone shows today
+  if (day) day.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   // every bead ARRIVES with a job, so the section states its idea before anyone clicks
   var assigned = ["camera", "music", "dnd", "find", "voice"];
   var touched = false, demo = null, screenTimer = null, openOn = -1;
@@ -925,7 +949,7 @@
     up.disconnect();
     if (!webgl) return;
     (window.requestIdleCallback || function (fn) { setTimeout(fn, 350); })(function () {
-      import("./beadring3d.js?v=3")
+      import("./beadring3d.js?v=4")
         .then(function (mod) {
           return mod.initBeadRing3D({ strap: strap, slots: slots, ring: ring, getStep: function () { return STEP; }, focus: ringFocus, wasDrag: function () { return ring.moved > 6; } });
         })

@@ -19,7 +19,7 @@
 <meta property="og:title" content="M'AKOMA · The People You Carry" />
 <meta property="og:description" content="Beaded technology. A jewelry-first wearable where the few people you choose live as beads on your wrist: their light, their pulse, their voice. No feed. No algorithm. No filter." />
 <meta property="og:url" content="https://makoma.io/the-piece" />
-<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022" />
+<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="The M'AKOMA bracelet: black Adinkra beads glowing gold around a core hub." />
@@ -29,7 +29,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="M'AKOMA · The People You Carry" />
 <meta name="twitter:description" content="Beaded technology. The people you choose, alive as beads on your wrist: light, pulse, voice. No feed. No algorithm." />
-<meta name="twitter:image" content="https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022" />
+<meta name="twitter:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
 
 <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg?v=warm-gold-20261022" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png?v=warm-gold-20261022" />
@@ -38,10 +38,12 @@
      nothing above the fold waits on a font download. Inter and JetBrains Mono stay self-hosted
      as the fallback on Android and Windows and arrive via font-display:swap. -->
 <!-- The hero still is the largest thing above the fold; start it before the parser reaches the <picture>. -->
-<link rel="preload" as="image" type="image/webp"
-      href="assets/img/makoma-hero.webp"
-      imagesrcset="assets/img/makoma-hero-760.webp 760w, assets/img/makoma-hero.webp 1100w"
+<link rel="preload" as="image" type="image/webp" media="(max-width:559px) and (min-height:600.1px), (min-width:560px) and (max-aspect-ratio:1249/1000)"
+      href="assets/img/makoma-hero.webp?v=pilot-20261224"
+      imagesrcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
       imagesizes="100vw" fetchpriority="high" />
+<link rel="preload" as="image" type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4), (max-width:559px) and (max-height:600px)"
+      href="assets/img/makoma-hero-wide.webp?v=pilot-20261224" fetchpriority="high" />
 <!-- three.js heads a serial chain (three -> DRACO -> bracelet GLB); start it during HTML parse, not after. -->
 <!-- No modulepreload for three.js on purpose: the hero is deferred (see js/hero3d.js), so the
      renderer is fetched by a dynamic import when the scene is actually going to be built.
@@ -54,7 +56,7 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=pilot-story-20261221" />
+<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
 <script type="importmap">
 {
   "imports": {
@@ -77,7 +79,7 @@
       "alternateName": "Akoma",
       "url": "https://makoma.io/",
       "logo": "https://makoma.io/assets/logo/icon-gold.svg?v=warm-gold-20261022",
-      "image": "https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022",
+      "image": "https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224",
       "description": "M'AKOMA is beaded technology: a jewelry-first wearable where the few people you choose live as beads on your wrist: their light, their pulse, their voice. No feed, no algorithm, no filter.",
       "slogan": "The People You Carry",
       "email": "hello@makoma.io",
@@ -100,7 +102,7 @@
       "name": "M'AKOMA",
       "alternateName": "Akoma",
       "description": "M'AKOMA is beaded technology: a jewelry-first wearable where the few people you choose live as beads on your wrist: their light, their pulse, their voice. The first product in a new wearable form factor. No feed, no algorithm, no filter.",
-      "image": "https://makoma.io/assets/img/og-image.jpg?v=warm-gold-20261022",
+      "image": "https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224",
       "url": "https://makoma.io/",
       "category": "Wearable technology",
       "brand": { "@id": "https://makoma.io/#org" },
@@ -163,20 +165,24 @@
   <div class="hero3d-sticky">
     <canvas id="heroCanvas" aria-hidden="true"></canvas>
     <!-- The hero's first paint: shown instantly, then cross-faded out once the live 3D is up.
-         The REAL CAD render (makoma_hero_notext.png) — replaced an AI-generated image that was
-         standing in for the product. WebP 19 KB / 12 KB mobile, JPEG fallback. -->
+         On phones it stays until the first touch or scroll, so it is what most visitors see first.
+         Photographed from the live scene itself (2026-12-25), upright and wide, at the pose the 3D
+         opens on: change the model or the framing and these must be taken again. The WebPs are
+         see-through, so the page's own light and dark grounds show behind the piece. -->
     <picture>
+      <source type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4), (max-width:559px) and (max-height:600px)"
+              srcset="assets/img/makoma-hero-wide.webp?v=pilot-20261224" width="1600" height="955" />
       <source type="image/webp"
-              srcset="assets/img/makoma-hero-760.webp 760w, assets/img/makoma-hero.webp 1100w"
+              srcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
               sizes="100vw" />
-      <img src="assets/img/makoma-hero.jpg" class="hero3d-poster" id="heroPoster"
+      <img src="assets/img/makoma-hero.jpg?v=pilot-20261224" class="hero3d-poster" id="heroPoster"
            width="1100" height="2390" fetchpriority="high" decoding="async"
            alt="The M'AKOMA bracelet rendered in 3D: beads and core hub on a braided cord." />
     </picture>
     <div class="hero3d-veil" aria-hidden="true"></div>
     <!-- the cut: dipped to black across the object → threading boundary (hero3d.js sets opacity) -->
     <div class="hero-cut" id="heroCut" aria-hidden="true"></div>
-    <p class="sr-only">A 3D anatomy of the bracelet: each matte-black bead carries an engraved gold-tone Adinkra symbol, a small circuit board and a haptic motor; the gold-tone core hub holds the battery, microphone and speaker.</p>
+    <p class="sr-only">A 3D anatomy of the bracelet: each matte-black bead carries a gold Adinkra symbol, a light, a small circuit board and a vibration motor; the slim black hub holds the battery, microphone and speaker.</p>
 
     <div class="hero3d-overlay">
       <!-- the cinematic opening (hero3d.js intro): the centred line INSIDE the top-down ring,
@@ -243,11 +249,11 @@
           </div>
 
           <div class="cfg-finish">
-            <div class="cfg-shells" role="radiogroup" aria-label="Bead colour"></div>
+            <div class="cfg-shells" role="radiogroup" aria-label="Bead color"></div>
             <span class="cfg-shellname"></span>
           </div>
           <div class="cfg-finish">
-            <div class="cfg-cordsw" role="radiogroup" aria-label="Cord colour"></div>
+            <div class="cfg-cordsw" role="radiogroup" aria-label="Cord color"></div>
             <span class="cfg-cordname"></span>
           </div>
 
@@ -368,8 +374,8 @@
           <button class="bx-tagbtn" type="button" data-i="0" aria-label="Change what bead 1 does"><span class="bx-tg"></span></button>
           <button class="bx-bead" type="button" data-i="0" aria-label="Camera, press to try it">
             <span class="bx-orb">
-              <img class="bx-base" src="assets/beads/sankofa.webp" alt="" width="256" height="256" loading="lazy">
-              <img class="bx-lit" src="assets/beads/sankofa_glow.webp" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-base" src="assets/beads/sankofa.webp?v=2" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-lit" src="assets/beads/sankofa_glow.webp?v=2" alt="" width="256" height="256" loading="lazy">
             </span>
           </button>
         </span>
@@ -377,8 +383,8 @@
           <button class="bx-tagbtn" type="button" data-i="1" aria-label="Change what bead 2 does"><span class="bx-tg"></span></button>
           <button class="bx-bead" type="button" data-i="1" aria-label="Music, press to try it">
             <span class="bx-orb">
-              <img class="bx-base" src="assets/beads/aya.webp" alt="" width="256" height="256" loading="lazy">
-              <img class="bx-lit" src="assets/beads/aya_glow.webp" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-base" src="assets/beads/aya.webp?v=2" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-lit" src="assets/beads/aya_glow.webp?v=2" alt="" width="256" height="256" loading="lazy">
             </span>
           </button>
         </span>
@@ -386,8 +392,8 @@
           <button class="bx-tagbtn" type="button" data-i="2" aria-label="Change what bead 3 does"><span class="bx-tg"></span></button>
           <button class="bx-bead" type="button" data-i="2" aria-label="Do not disturb, press to try it">
             <span class="bx-orb">
-              <img class="bx-base" src="assets/beads/nsoroma.webp" alt="" width="256" height="256" loading="lazy">
-              <img class="bx-lit" src="assets/beads/nsoroma_glow.webp" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-base" src="assets/beads/nsoroma.webp?v=2" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-lit" src="assets/beads/nsoroma_glow.webp?v=2" alt="" width="256" height="256" loading="lazy">
             </span>
           </button>
         </span>
@@ -395,8 +401,8 @@
           <button class="bx-tagbtn" type="button" data-i="3" aria-label="Change what bead 4 does"><span class="bx-tg"></span></button>
           <button class="bx-bead" type="button" data-i="3" aria-label="Alert my circle, press to try it">
             <span class="bx-orb">
-              <img class="bx-base" src="assets/beads/gye_nyame.webp" alt="" width="256" height="256" loading="lazy">
-              <img class="bx-lit" src="assets/beads/gye_nyame_glow.webp" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-base" src="assets/beads/gye_nyame.webp?v=2" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-lit" src="assets/beads/gye_nyame_glow.webp?v=2" alt="" width="256" height="256" loading="lazy">
             </span>
           </button>
         </span>
@@ -404,8 +410,8 @@
           <button class="bx-tagbtn" type="button" data-i="4" aria-label="Change what bead 5 does"><span class="bx-tg"></span></button>
           <button class="bx-bead" type="button" data-i="4" aria-label="Voice note, press to try it">
             <span class="bx-orb">
-              <img class="bx-base" src="assets/beads/nkyinkyim.webp" alt="" width="256" height="256" loading="lazy">
-              <img class="bx-lit" src="assets/beads/nkyinkyim_glow.webp" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-base" src="assets/beads/nkyinkyim.webp?v=2" alt="" width="256" height="256" loading="lazy">
+              <img class="bx-lit" src="assets/beads/nkyinkyim_glow.webp?v=2" alt="" width="256" height="256" loading="lazy">
             </span>
           </button>
         </span>
@@ -439,7 +445,7 @@
 
           <!-- RESTING: the home screen -->
           <div class="ph ph-home">
-            <div class="ph-clock"><b>9:41</b><span>Monday, August 4</span></div>
+            <div class="ph-clock"><b>9:41</b><span></span></div>
             <div class="ph-grid">
               <i style="--c:#2c6fd6"></i><i style="--c:#1db954"></i><i style="--c:#e8453c"></i><i style="--c:#f7c948"></i>
               <i style="--c:#5b5bd6"></i><i style="--c:#26a69a"></i><i style="--c:#F2B544"></i><i style="--c:#8e8e93"></i>
@@ -558,7 +564,7 @@
 <section class="symbols" id="symbols" aria-labelledby="symbolsTitle">
   <div class="wrap">
     <p class="eyebrow reveal" style="display:block; margin-bottom:18px;">The symbols</p>
-    <h2 class="symbols-title reveal" id="symbolsTitle">Eight symbols.<br/><span class="gold-ink">Each one says something.</span></h2>
+    <h2 class="symbols-title reveal" id="symbolsTitle">Eleven symbols.<br/><span class="gold-ink">Each one says something.</span></h2>
     <p class="symbols-lede reveal">Every bead carries an Adinkra symbol from Ghana, and each symbol has a meaning. When you give a bead to someone, you choose the one that says what they are to you.</p>
     <div class="symbol-grid" id="symbolGrid" role="list"></div>
   </div>
@@ -573,6 +579,16 @@
   <!-- the evidence strip: swipeable, dated receipts. Cards are height-uniform; the factory
        panel rides wider (a receipt-shaped card among portraits, on purpose). -->
   <div class="bip-strip reveal" id="bipStrip" role="region" tabindex="0" aria-label="Evidence of the build. Swipe through">
+    <figure class="bip-card">
+      <img src="assets/img/handmade/s-colours-600.webp" srcset="assets/img/handmade/s-colours-600.webp 600w, assets/img/handmade/s-colours-1000.webp 1000w" sizes="352px"
+           alt="Blue, pink and mint pilot bracelets on a wooden table" loading="lazy" decoding="async" width="1000" height="1250" />
+      <figcaption><span class="bip-when">November</span>The pilot bracelets.</figcaption>
+    </figure>
+    <figure class="bip-card">
+      <img src="assets/img/handmade/s-box-600.webp" srcset="assets/img/handmade/s-box-600.webp 600w, assets/img/handmade/s-box-1000.webp 1000w" sizes="352px"
+           alt="A pilot bracelet in its open gift box. The lid reads: One bead. One person. One meaning." loading="lazy" decoding="async" width="1000" height="1250" />
+      <figcaption><span class="bip-when">November</span>Packed by hand.</figcaption>
+    </figure>
     <figure class="bip-card bip-card--video">
       <video playsinline muted loop preload="none" poster="assets/img/bip/use-wrist-poster.webp"
              aria-label="Worn on the wrist: the beads light up one after another as the circle reaches in">
@@ -593,14 +609,14 @@
     </figure>
     <figure class="bip-card">
       <img src="assets/img/bip/flex-bracelet.webp" alt="The first bracelet built on the flex spine, worn outdoors: pale grey beads engraved with Adinkra symbols on a black braided cord" loading="lazy" decoding="async" width="880" height="1100" />
-      <figcaption><span class="bip-when">September</span>The flex spine, worn. Five to build.</figcaption>
+      <figcaption><span class="bip-when">September</span>The flex spine, worn.</figcaption>
     </figure>
   </div>
 
-  <div class="bip-road reveal" role="img" aria-label="Progress: the idea, two prototypes, the Batch 1 build, then Batch 2">
+  <div class="bip-road reveal" role="img" aria-label="Progress: the idea, two prototypes and the pilot are done. Now the next batch">
     <div class="bip-track"><i class="bip-fill"></i></div>
     <div class="bip-ticks">
-      <span class="is-done">Idea</span><span class="is-done">2 prototypes</span><span class="is-now">Batch 1 build</span><span>Batch 2</span>
+      <span class="is-done">Idea</span><span class="is-done">2 prototypes</span><span class="is-done">The pilot</span><span class="is-now">Next batch</span>
     </div>
   </div>
 
@@ -652,11 +668,11 @@
       </details>
       <details class="faq-item">
         <summary>Do my friends need to buy one too?</summary>
-        <p>No. You buy one bracelet and invite your people to the M&rsquo;AKOMA app. They can reach you from the app on their phone, and when they get a bracelet of their own, it becomes two-way.</p>
+        <p>No. They use the <a href="/app">free app</a>, and it reaches your wrist. Pulses, Echoes and group chats work with no bracelet at all.</p>
       </details>
       <details class="faq-item">
         <summary>Is it a smartwatch or fitness tracker?</summary>
-        <p>No. M&rsquo;AKOMA is jewelry first: no screens, no feeds, no buzzing for every app. Just the few people you choose, with you all the time.</p>
+        <p>No. It&rsquo;s jewelry first: no screens, no feeds, no buzzing for every app. Just the few people you choose, with you all the time.</p>
       </details>
     </div>
   </div>
@@ -683,14 +699,14 @@
 
 </main>
 
-<script src="js/glyphs.js"></script>
+<script src="js/glyphs.js?v=2"></script>
 <!-- design.js must precede main.js: it owns the shared design state that main.js
      reads when submitting the waitlist form. Classic scripts, not modules, because
      main.js is a classic IIFE and cannot import. -->
-<script src="js/design.js?v=warm-gold-20261022"></script>
-<script src="js/main.js?v=legal-20261120"></script>
-<script src="js/configurator.js?v=warm-gold-20261022"></script>
-<script type="module" src="js/hero3d.js?v=warm-gold-20261022"></script>
+<script src="js/design.js?v=catchup-20261224"></script>
+<script src="js/main.js?v=catchup-20261224"></script>
+<script src="js/configurator.js?v=catchup-20261224"></script>
+<script type="module" src="js/hero3d.js?v=catchup-20261224"></script>
 <!-- Neither js/positioning.js (its "Where we live" section is cut) nor js/coach.js is loaded:
      the bracelet no longer explains itself. Touching a bead summons the other person
      unannounced, and being surprised by it IS the moment. Every window.__coach call in

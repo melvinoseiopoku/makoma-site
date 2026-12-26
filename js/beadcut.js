@@ -1,30 +1,19 @@
 /* ============================================================
    M'AKOMA — the bead cut engine (lazy module)
    ------------------------------------------------------------
-   Turns any SVG artwork into a REAL cut through a bead cap: the blank
-   redesigned cap (fab handoff 2026-07-30, MAKOMA_BEAD_TOP) is boolean-
-   subtracted with the extruded artwork (three-bvh-csg), and the result
-   replaces that bead's baked cap on the hero model. A real hole with cut
-   walls — the lit platform behind shows through it — never a texture.
+   Turns any SVG artwork into a REAL cut through a bead's dome: the
+   extruded artwork is boolean-subtracted from the plain dome
+   (three-bvh-csg), and the result replaces that bead's dome on the hero
+   model. A real hole with cut walls and gold behind it, never a texture.
 
    Loaded only from the designer (dynamic import), so the page's first
    paint never pays for it: CSG + BVH + this file arrive on first use.
 
-   GEOMETRY FACTS this file is built on (measured on the live model):
-   - Bead caps sit in the model's XZ plane (y ≈ 0 for every centroid).
-   - The GLB is MOUNTED FLIPPED: the model's world quaternion is a 180°
-     rotation about an in-plane axis, so WORLD up = model −Y. Calibrated
-     empirically with an up-arrow cut (it rendered exactly 180° rotated,
-     unmirrored) — hence the rotateZ(π) in install(), which flips cap and
-     artwork together, the same way every baked part is flipped.
-   - The blank cap's canonical frame already matches bead node 3: +Z is
-     the radial (symbol) axis, +Y is up, footprint 14.30 × 15.31 mm vs
-     the baked caps' 14.48 × 15.54 mm — per-axis scale corrects the
-     ~1.5% so a swapped cap is indistinguishable from its neighbours.
-   - Placing a cap on bead n is therefore ONE rotation about +Y by the
-     bead's azimuth (atan2 of its radial axis in XZ), no other tilt.
-   - CSG runs in the cap's canonical mm frame (numerically well
-     conditioned), and the finished mesh is scaled/rotated into place.
+   blank_dome.glb holds two parts in the bead's own frame, in millimetres:
+   BLANK_DOME, the pilot's dome with its symbol filled in, and GOLD_PLATE,
+   the gold that sits just under the crown and shows through a cut. +Z is
+   out through the symbol, +Y is up. The model carries an empty per bead
+   (BEAD0…BEAD7) in that same frame, so placing a dome is copying it.
    ============================================================ */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -32,60 +21,58 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 
-const CAP_MM = { x: 14.3, y: 15.31, z: 7.25 };   // the blank cap's own extents
-const WINDOW_MM = 7.6;                            // max symbol diameter — sits inside the 8.7 mm platform disc
+const TOP_MM = 6.4;                               // how far the crown stands above the bead's centre
+const WINDOW_MM = 7.6;                            // max symbol diameter — sits inside the 9.5 mm gold plate
 const TARGET_INK_MM2 = 18;                        // every cut removes the SAME area of cap — a lone "M" and
                                                   // a three-letter "MUM" carry equal visual weight. 18 mm² is
                                                   // the centre of the adinkra masters' range (12.4–32.3 mm²
                                                   // under the old fit), so the family barely moves.
 const MIN_CUT_MM = 0.8;                           // narrowest cut that survives manufacturing at bead scale
+const TOL_MM = 0.01;                              // how far a trimmed outline may stray from the artwork
+
+/* Curves arrive sampled far finer than a bead can show: up to 8,000 points a symbol, which froze the
+   page for a second or two per cut. Keep only the points that bend the outline by more than TOL_MM
+   (Douglas-Peucker on a closed ring): the same cut, in a fraction of the time. */
+function trimmed(ring) {
+  const p = ring.slice();
+  if (p.length > 1 && p[0].distanceTo(p[p.length - 1]) < 1e-6) p.pop();
+  const n = p.length;
+  if (n < 8) return p;
+  let far = 0, fd = -1;
+  for (let i = 1; i < n; i++) { const d = p[0].distanceToSquared(p[i]); if (d > fd) { fd = d; far = i; } }
+  const keep = new Uint8Array(n + 1); keep[0] = keep[far] = 1;
+  const todo = [[0, far], [far, n]];
+  while (todo.length) {
+    const [a, b] = todo.pop(), A = p[a], B = p[b % n], dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1e-9;
+    let at = -1, worst = TOL_MM;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((p[i].x - A.x) * dy - (p[i].y - A.y) * dx) / len; if (d > worst) { worst = d; at = i; } }
+    if (at > 0) { keep[at] = 1; todo.push([a, at], [at, b]); }
+  }
+  const out = p.filter((_, i) => keep[i]);
+  return out.length > 2 ? out : p;
+}
 
 export async function createCutEngine(ctx) {
-  // ctx: { model, matShell, onReplace(node, newMesh, origMesh) }
-  const { model, matShell } = ctx;
+  // ctx: { model, MM, domeFor(node), goldFor(node), onReplace(node, newMesh, origMesh) }
+  const { model, MM } = ctx;
 
-  // ---- the blank cap, once ----
+  // ---- the plain dome and its gold, once ----
   const draco = new DRACOLoader(); draco.setDecoderPath("assets/vendor/three/draco/");
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
-  const capGeo = await new Promise((res, rej) => {
-    loader.load("assets/models/blank_cap.glb?v=2", (g) => {
-      let geo = null;
-      g.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
-      geo ? res(geo) : rej(new Error("blank cap: no mesh"));
+  const parts = await new Promise((res, rej) => {
+    loader.load("assets/models/blank_dome.glb", (g) => {
+      const at = (n) => { const o = g.scene.getObjectByName(n); return o && o.geometry; };
+      const dome = at("BLANK_DOME"), plate = at("GOLD_PLATE");
+      dome && plate ? res({ dome, plate }) : rej(new Error("plain dome: parts missing"));
     }, undefined, rej);
   });
-  capGeo.computeBoundingBox();
-  {  // normalise the canonical frame defensively: centre XY, floor Z at 0
-    const bb = capGeo.boundingBox;
-    capGeo.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -bb.min.z);
-  }
+  const capGeo = parts.dome;
 
-  // ---- per-bead frames, measured off the live model in MODEL space ----
-  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
-  const frames = {};
-  const centreOf = (o) => {
-    o.geometry.computeBoundingBox();
-    const c = o.geometry.boundingBox.getCenter(new THREE.Vector3());
-    o.updateMatrixWorld(true);
-    return c.applyMatrix4(o.matrixWorld).applyMatrix4(inv);
-  };
+  const frames = {};                               // node -> the dome it wears in the model, and the bead's frame
   for (let node = 0; node < 8; node++) {
-    const suf = node === 0 ? "" : String(node);
-    const cap = model.getObjectByName("FB_CAP" + suf), base = model.getObjectByName("FB_BASE" + suf);
-    if (!cap || !base) continue;
-    const capC = centreOf(cap), baseC = centreOf(base);
-    const axis = capC.clone().sub(baseC); axis.y = 0; axis.normalize();      // radial, in the ring plane
-    const az = Math.atan2(axis.x, axis.z);                                    // rotation about +Y from canonical (+Z)
-    frames[node] = { capMesh: cap, capC, axis, az };
+    const capMesh = model.getObjectByName("FB_CAP" + (node || "")), at = model.getObjectByName("BEAD" + node);
+    if (capMesh && at) frames[node] = { capMesh, at };
   }
-  // per-axis mm→model-unit factors, anchored on the axis-aligned bead-3 measurements. These are
-  // the WHOLE conversion (measured units / blank mm), so they also absorb the blank's ~1.5%
-  // smaller footprint — a swapped cap lands exactly on the baked ones' envelope.
-  const SCALE = {
-    x: (1.3991 / CAP_MM.x),                       // 14.48 mm baked footprint over the blank's 14.30
-    y: (1.5011 / CAP_MM.y),
-    z: (0.7250 / CAP_MM.z),
-  };
 
   const evaluator = new Evaluator();
   evaluator.attributes = ["position", "normal"];
@@ -93,8 +80,7 @@ export async function createCutEngine(ctx) {
 
   /* ---- SVG string → THREE.Shape[] in the canonical mm frame, fitted to the window ----
      SVG y grows DOWN; the cap's +Y is visual up → flip Y. X is kept as-is: the artwork is
-     authored as seen from OUTSIDE the bead, which is exactly how the +Z face is viewed.
-     (Verified against the baked sankofa — see the calibration note in the repo memory.) */
+     authored as seen from OUTSIDE the bead, which is exactly how the +Z face is viewed. */
   function shapesFromSVG(svgText, { dropHoles = false } = {}) {
     const parsed = new SVGLoader().parse(svgText);
     let shapes = [];
@@ -105,7 +91,7 @@ export async function createCutEngine(ctx) {
     // fit: EQUAL INK AREA, capped by the window. Scaling every bbox to the window made sparse
     // artwork enormous (one initial dwarfed three); scaling so the CUT AREA is constant gives
     // every mark the same visual weight on the bead, and the window cap keeps wide art inside
-    // the platform disc.
+    // the gold plate.
     const pts = [];
     for (const sh of shapes) { pts.push(...sh.getPoints(24)); for (const h of sh.holes) pts.push(...h.getPoints(24)); }
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
@@ -121,45 +107,38 @@ export async function createCutEngine(ctx) {
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const m = new THREE.Matrix3().set(s, 0, -cx * s, 0, -s, cy * s, 0, 0, 1);   // -s on Y: SVG y-down → cap y-up
     const xf = (v) => { const x = v.x, y = v.y; v.x = m.elements[0] * x + m.elements[3] * y + m.elements[6]; v.y = m.elements[1] * x + m.elements[4] * y + m.elements[7]; };
-    // Every contour becomes a sampled polygon Shape: curves turn into dense polylines (invisible
-    // at 7.6 mm and screen scale), which makes the affine transform trivial and the extrusion
-    // watertight for CSG.
+    // Every contour becomes a polygon Shape: curves are sampled finely, moved to millimetres, then
+    // trimmed. That keeps the affine transform trivial and the extrusion watertight for CSG.
     const poly = [];
+    const ring = (path) => trimmed(path.getPoints(48).map((p) => { const q = p.clone(); xf(q); return q; }));
     for (const sh of shapes) {
-      const outer = sh.getPoints(48).map((p) => { const q = p.clone(); xf(q); return q; });
-      const ns = new THREE.Shape(outer);
-      ns.holes = sh.holes.map((hh) => new THREE.Path(hh.getPoints(48).map((p) => { const q = p.clone(); xf(q); return q; })));
+      const ns = new THREE.Shape(ring(sh));
+      ns.holes = sh.holes.map((hh) => new THREE.Path(ring(hh)));
       poly.push(ns);
     }
     return { shapes: poly, islands };
   }
 
   /* ---- a fitted shape set → the cut cap geometry (canonical mm frame) ---- */
+  const capBrush = new Brush(capGeo.clone());      // one for every cut: its search tree is built once
+  capBrush.updateMatrixWorld();
   function cutCapGeometry(shapes) {
-    const capBrush = new Brush(capGeo.clone());
-    capBrush.updateMatrixWorld();
-    const extr = new THREE.ExtrudeGeometry(shapes, { depth: CAP_MM.z + 6, bevelEnabled: false, curveSegments: 24 });
+    const extr = new THREE.ExtrudeGeometry(shapes, { depth: TOP_MM + 6, bevelEnabled: false, curveSegments: 24 });
     extr.translate(0, 0, -3);                       // pierce cleanly through both faces
     const cutBrush = new Brush(extr);
     cutBrush.updateMatrixWorld();
     const out = evaluator.evaluate(capBrush, cutBrush, SUBTRACTION);
-    const g = out.geometry;
-    g.computeVertexNormals();
-    return g;
+    return out.geometry;                            // keeps the dome's own smooth normals, and crisp cut walls
   }
 
-  /* ---- install a cut on a bead ---- */
+  /* ---- install a dome on a bead ---- */
   function install(node, geo) {
     const fr = frames[node];
     if (!fr) throw new Error("no frame for bead " + node);
-    const mesh = new THREE.Mesh(geo, matShell);
+    const mesh = new THREE.Mesh(geo, ctx.domeFor(node));
     mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.scale.set(SCALE.x, SCALE.y, SCALE.z);     // geometry is in canonical mm; SCALE is the whole mm→unit conversion
-    mesh.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr.az);
-    mesh.rotateZ(Math.PI);   // the model is mounted flipped (world up = model −Y): flip cap + artwork like every baked part
-    // the canonical z-mid must land on the baked cap's bbox centre along the bead axis
-    const zMid = (CAP_MM.z / 2) * SCALE.z;
-    mesh.position.copy(fr.capC).addScaledVector(fr.axis, -zMid);
+    mesh.add(new THREE.Mesh(parts.plate, ctx.goldFor(node)));
+    mesh.position.copy(fr.at.position); mesh.quaternion.copy(fr.at.quaternion); mesh.scale.setScalar(MM);
     if (replaced[node]) { replaced[node].parent && replaced[node].parent.remove(replaced[node]); replaced[node].geometry.dispose(); }
     model.add(mesh);
     replaced[node] = mesh;
@@ -192,12 +171,10 @@ export async function createCutEngine(ctx) {
     return install(node, capGeo.clone());
   }
 
-  return { applyCut, applyBlank, restore, frames, WINDOW_MM, MIN_CUT_MM,
-    // the laser needs the SAME fitted artwork the boolean will use, the cap currently on the
-    // bead to carve into, and the canonical frame's extents
+  return { applyCut, applyBlank, restore, WINDOW_MM, TOP_MM, MIN_CUT_MM,
+    // the laser needs the SAME fitted artwork the boolean will use, and the dome currently on the bead
     fitShapes: (svgText, opts) => shapesFromSVG(svgText, opts).shapes,
-    installed: (node) => replaced[node] || null,
-    CAP_MM };
+    installed: (node) => replaced[node] || null };
 }
 
 /* ---- helpers shared with the panel (no three.js needed) ---- */

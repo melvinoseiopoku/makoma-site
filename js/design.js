@@ -56,13 +56,6 @@
     { id: "bone",     name: "Bone",       hex: "#C9B79C", mark: "dark" }
   ];
 
-  /* Bead index -> Adinkra symbol. PROVEN against the model, not assumed:
-     each bead's symbol is baked geometry in bracelet_threaded.glb, so every
-     bead was rendered head-on and matched against the named reference
-     renders in assets/beads/. The order is alphabetical.
-     Because each person picks a DISTINCT symbol, a person maps to exactly
-     one bead index — which is why no geometry has to be swapped to show a
-     custom design. */
   /* cord colourways — the macramé itself. Muted, rope-real tones; black is the house default. */
   var CORDS = [
     { id: "black", name: "Black",  hex: "#0a0a0a" },
@@ -75,17 +68,14 @@
 
   var SYMBOLS = [
     "akoma", "akoma_ntoaso", "aya", "gye_nyame",
-    "nkonsonkonson", "nkyinkyim", "nsoroma", "sankofa"
+    "nkonsonkonson", "nkyinkyim", "nsoroma", "sankofa",
+    "tabono", "akoko_nan", "okodee_mmowere"
   ];
-  var BEAD_OF = {};
-  SYMBOLS.forEach(function (s, i) { BEAD_OF[s] = i; });
 
   var SLOTS = 6;
-  /* Person i's bead, fixed — six people on the six MIDDLE beads. The ring's cord order
-     (measured from the model's bead centroids) is 0→1→2→5→3→4→6→7 with the hub closing the
-     loop; the FIRST bead after the hub (0) and the LAST before it (7) stay blank by the
-     founder's call, so the roster walks the middle of the bracelet the way a finger would. */
-  var SLOT_BEAD = [1, 2, 5, 3, 4, 6];
+  /* Person i's bead, fixed. Beads are numbered 0 to 7 from the hub's USB end, as on the real
+     bracelet: the first six light and carry your people, the last two are plain. */
+  var SLOT_BEAD = [0, 1, 2, 3, 4, 5];
 
   /* A short stable id for a traced upload. The SVG itself is far too big for a metadata
      field, so the report carries this plus the size; if the artwork is later stored, key it
@@ -111,7 +101,7 @@
       /* cut: null = "not chosen yet" — the box presents that bead BLANK; the hero outside
          still shows the finished display piece (the baked symbol). */
       people: [
-        { name: "", ghost: "Mum",         cut: null, glow: "#F2B544" },
+        { name: "", ghost: "Mom",         cut: null, glow: "#F2B544" },
         { name: "", ghost: "Dad",         cut: null, glow: "#f1e9d2" },
         { name: "", ghost: "Sis",         cut: null, glow: "#ecb07a" },
         { name: "", ghost: "Best friend", cut: null, glow: "#5fd3e0" },
@@ -197,7 +187,6 @@
     CORDS: CORDS,
     SYMBOLS: SYMBOLS,
     SLOTS: SLOTS,
-    beadOf: function (sym) { return BEAD_OF[sym]; },        // symbol -> the bead it is BAKED on (alphabetical); v2 keeps it for glyph lookups
     beadNode: function (i) { return SLOT_BEAD[i]; },         // person -> their fixed bead
     shellDef: function (id) {
       for (var i = 0; i < SHELLS.length; i++) if (SHELLS[i].id === (id || state.shell)) return SHELLS[i];
@@ -256,8 +245,9 @@
       // `cfg` reports ONLY whether a shell was explicitly chosen — see setShell.
 
       /* `cuts` is keyed and sorted BY BEAD, not by person. state.people is in slot order and
-         SLOT_BEAD maps slot->bead ([1,2,5,3,4,6]), so a bare positional join — which is what
-         this used to send — could not be read back to a physical bead at all.
+         SLOT_BEAD maps slot->bead. b0 is the bead beside the hub's USB port, then along the
+         bracelet to b5. (Sign-ups before 2026-12-24 used b1…b6 on the older 3D bracelet, in the
+         order b1 b2 b5 b3 b4 b6.)
 
          Initials now ship their LETTERS. That is a deliberate reversal of the rule in the file
          header, made so the workshop knows what to cut: initials are derived from a third

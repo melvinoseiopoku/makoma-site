@@ -179,6 +179,18 @@ export function createLaser(THREE, { scene, camera }) {
     tex.needsUpdate = true;
   }
 
+  // The finished opening itself. The slit only ever opens INSIDE it: the fern's ribs stand closer
+  // together than the beam is wide, so unclipped slits ran into one blob until the real part landed.
+  function windowPath(shapes, halfMM) {
+    const path = new Path2D();
+    const add = (pts) => {
+      pts.forEach((p, i) => { const x = toPx(p.x, halfMM), y = TEX - toPx(p.y, halfMM); i ? path.lineTo(x, y) : path.moveTo(x, y); });
+      path.closePath();
+    };
+    for (const sh of shapes) { add(sh.getPoints(64)); for (const h of sh.holes) add(h.getPoints(64)); }
+    return path;
+  }
+
   let run = null;      // the active carve
 
   function start({ node, shapes, capMesh, matShell, halfMM, capThickMM, onDone, isStale, headAt }) {
@@ -192,6 +204,7 @@ export function createLaser(THREE, { scene, camera }) {
       node, samples, shapes, capMesh, mat, halfMM, capThickMM, onDone, isStale, headAt,
       t: 0, dur, idx: 0, phase: "trace", slug: 0, cool: 0, travelLeft: 0,
       kerfPx: Math.max(1.5, (KERF_MM / (2 * halfMM)) * TEX),
+      window: windowPath(shapes, halfMM),
     };
     rig.visible = true;
     return run;
@@ -201,19 +214,21 @@ export function createLaser(THREE, { scene, camera }) {
     // kerf + scorch are PERSISTENT: stroke only what was newly traced this frame
     kerfCtx.globalCompositeOperation = "lighter";
     kerfCtx.lineCap = "round"; kerfCtx.lineJoin = "round";
-    for (let i = Math.max(1, r.idx); i <= headIdx; i++) {
-      const a = r.samples[i - 1], b = r.samples[i];
-      if (!b.on || b.travel) continue;
-      const ax = toPx(a.x, r.halfMM), ay = TEX - toPx(a.y, r.halfMM);
-      const bx = toPx(b.x, r.halfMM), by = TEX - toPx(b.y, r.halfMM);
-      kerfCtx.strokeStyle = "rgba(0,40,0,1)";        // BLUE-free: G channel is the cut mask
-      kerfCtx.lineWidth = r.kerfPx * 2.6;            // scorch halo, wider than the slit
-      kerfCtx.strokeStyle = "rgba(0,0,90,1)";        // B channel = scorch
-      kerfCtx.beginPath(); kerfCtx.moveTo(ax, ay); kerfCtx.lineTo(bx, by); kerfCtx.stroke();
-      kerfCtx.lineWidth = r.kerfPx;
-      kerfCtx.strokeStyle = "rgba(0,255,0,1)";       // G channel = the through-cut slit
-      kerfCtx.beginPath(); kerfCtx.moveTo(ax, ay); kerfCtx.lineTo(bx, by); kerfCtx.stroke();
-    }
+    const trace = (width, colour) => {
+      kerfCtx.lineWidth = width; kerfCtx.strokeStyle = colour;
+      for (let i = Math.max(1, r.idx); i <= headIdx; i++) {
+        const a = r.samples[i - 1], b = r.samples[i];
+        if (!b.on || b.travel) continue;
+        kerfCtx.beginPath();
+        kerfCtx.moveTo(toPx(a.x, r.halfMM), TEX - toPx(a.y, r.halfMM));
+        kerfCtx.lineTo(toPx(b.x, r.halfMM), TEX - toPx(b.y, r.halfMM));
+        kerfCtx.stroke();
+      }
+    };
+    trace(r.kerfPx * 2.6, "rgba(0,0,90,1)");         // B channel = scorch, a halo wider than the slit
+    kerfCtx.save(); kerfCtx.clip(r.window, "evenodd");
+    trace(r.kerfPx * 1.5, "rgba(0,255,0,1)");        // G channel = the through-cut slit, opening inward from the outline
+    kerfCtx.restore();
     r.idx = headIdx;
     // composite: persistent kerf + a hot tail that only exists this frame
     ctx2d.globalCompositeOperation = "source-over";
