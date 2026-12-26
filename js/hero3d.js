@@ -157,7 +157,7 @@ function afterPageSettles(fn) {
 // who scrolled while the bracelet was loading was left on that old page. So here the designer never closes,
 // nothing cancels it, and the address never changes; the × is a link out.
 const designerPage = !!(section && section.classList.contains("hero3d--designer"));
-const MODEL = "assets/models/bracelet_pilot.glb";
+const MODEL = "assets/models/bracelet_pilot.glb?v=knots-20261225";
 let modelEarly = null;   // /customize only: the model already on its way (see the start below)
 // ?customize=1 opens the designer on arrival over any other page that carries this hero.
 const wantsCustomize = designerPage || new URLSearchParams(location.search).has("customize");
@@ -229,7 +229,7 @@ function makePosterPanel() {
       painted = true;
       const D = window.MAKOMA_DESIGN, el = document.getElementById("customize");
       D.subscribe((st) => el.style.setProperty("--piece-pic",
-        `url("${new URL(`assets/img/colourways/${D.shellDef(st.shell).id}-640.webp?v=pilot-20261224`, document.baseURI).href}")`));
+        `url("${new URL(`assets/img/colourways/${D.shellDef(st.shell).id}-640.webp?v=knots-20261225`, document.baseURI).href}")`));
     }
     showDesigner(true);
     lockScroll(); setBoxURL(true);
@@ -320,8 +320,8 @@ function armFilmHero() {
         // the <picture> sources outrank the img — drop them so the real file resolves
         const pic = poster.closest("picture");
         if (pic) for (const src of [...pic.querySelectorAll("source")]) src.remove();
-        poster.srcset = "assets/img/makoma-hero-760.webp?v=pilot-20261224";
-        poster.src = "assets/img/makoma-hero.jpg?v=pilot-20261224";
+        poster.srcset = "assets/img/makoma-hero-760.webp?v=knots-20261225";
+        poster.src = "assets/img/makoma-hero.jpg?v=knots-20261225";
         poster.style.display = "block";
       }
     };
@@ -1870,11 +1870,13 @@ async function init() {
   const matLED = new THREE.MeshStandardMaterial({ color: 0xfff1d4, emissive: 0xffb24a, emissiveIntensity: 3.2, roughness: 0.4, metalness: 0.0 });
   const matMetal = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.46, metalness: 0.55, envMapIntensity: 0.35 });
 
-  // ---- the cord. Real CAD geometry, knotted tight between the beads, in bracelet_pilot.glb.
+  // ---- the cord. Real geometry in bracelet_pilot.glb: one cord each side of a bead, square knots between,
+  // retied from photos of the real bracelet (tools/web-bracelet/README.md).
   // Its UVs run round the cord (u, 0..1) and along it in millimetres (v). ----
   const tl = new THREE.TextureLoader();
-  const cordNormal = tl.load("assets/textures/cord_normal.png");
-  const cordRough = tl.load("assets/textures/cord_rough.png");
+  const braidIn = [];                                    // the first picture waits for these: without them the cord is lit wrongly
+  const braid = (n) => { let t; braidIn.push(new Promise((ok, no) => { t = tl.load("assets/textures/cord_braid_" + n + ".webp", ok, undefined, no); })); return t; };
+  const cordNormal = braid("normal"), cordRough = braid("rough");
   [cordNormal, cordRough].forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 0.3); });
   cordNormal.colorSpace = THREE.NoColorSpace;
   const matCord = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2, normalMap: cordNormal, normalScale: new THREE.Vector2(0.85, 0.85), roughnessMap: cordRough });
@@ -3245,9 +3247,12 @@ async function init() {
     // panel over the poster.
     if (pendingBox) { pendingBox = false; if (designerPage) openPosterPanel(); else openBox(); }
   };
-  const loadModel = (onLoad, onError) => modelEarly
-    ? modelEarly.then((buf) => loader.parse(buf, "assets/models/", onLoad, onError), onError)
-    : loader.load(MODEL, onLoad, undefined, onError);
+  const cordReady = Promise.all(braidIn).catch(() => { matCord.normalMap = matCord.roughnessMap = null; matCord.needsUpdate = true; });   // a plain cord beats a broken one
+  const loadModel = (onLoad, onError) => {
+    const show = (g) => cordReady.then(() => onLoad(g)).catch(onError);
+    if (modelEarly) modelEarly.then((buf) => loader.parse(buf, "assets/models/", show, onError), onError);
+    else loader.load(MODEL, show, undefined, onError);
+  };
   loadModel((g) => {
     model = g.scene;
     for (let n = 0; n < 8; n++) {

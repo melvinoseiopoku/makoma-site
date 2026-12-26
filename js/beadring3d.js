@@ -83,7 +83,6 @@ export async function initBeadRing3D(ctx) {
   // Bracelet3DView.styleCord / the gold-vs-black material split, by the app's own rule:
   // gold-ish name or metalness > 0.5 → warm gold; everything else → deep matte black.
   const matBlack = new THREE.MeshStandardMaterial({ color: 0x111009, roughness: 0.62, metalness: 0.0 });
-  const matCord  = new THREE.MeshStandardMaterial({ color: 0x070706, roughness: 0.92, metalness: 0.0 });
   const matGold  = new THREE.MeshStandardMaterial({ color: 0xFFC928, roughness: 0.33, metalness: 1.0, emissive: 0x4d3a13, emissiveIntensity: 1 });
 
   // The gold symbol: the designer's own drawing (js/glyphs.js, checked against the real beads), laid on the dome.
@@ -104,7 +103,10 @@ export async function initBeadRing3D(ctx) {
     return (drawn[key] = geo);
   }
 
-  const [cordG, beadG] = await Promise.all([load("assets/models/carousel/cord.glb"), load("assets/models/carousel/bead.glb")]);
+  // the braid of the cord. The ring waits for it: a ring standing still is drawn once, so it could not appear later
+  const braid = (n) => new THREE.TextureLoader().loadAsync("assets/textures/cord_braid_" + n + ".webp").then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 0.3); return t; }, () => null);
+  const [cordG, beadG, normalMap, roughnessMap] = await Promise.all([load("assets/models/carousel/cord.glb?v=knots-20261225"), load("assets/models/carousel/bead.glb"), braid("normal"), braid("rough")]);
+  const matCord = new THREE.MeshStandardMaterial({ color: 0x0b0a0a, roughness: 1, metalness: 0.0, normalMap, roughnessMap });
   cordG.scene.traverse((o) => { if (o.isMesh) o.material = matCord; });
   ringNode.add(cordG.scene);
   let bodyGeo = null;

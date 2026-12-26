@@ -14,7 +14,7 @@
 <meta property="og:title" content="Customize your bracelet" />
 <meta property="og:description" content="Pick the colors, give each bead its own symbol or initials, and save your bracelet." />
 <meta property="og:url" content="https://makoma.io/customize" />
-<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=pilot-20261224" />
+<meta property="og:image" content="https://makoma.io/assets/img/og-image.jpg?v=knots-20261225" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="The M'AKOMA bracelet: black Adinkra beads glowing gold around a core hub." />
@@ -24,11 +24,11 @@
 <link rel="apple-touch-icon" href="assets/logo/favicon-180.png?v=warm-gold-20261022" />
 <!-- the still is the first thing on screen, so it starts before the parser reaches the <picture> -->
 <link rel="preload" as="image" type="image/webp" media="(max-width:559px), (max-aspect-ratio:1249/1000)"
-      href="assets/img/makoma-hero.webp?v=pilot-20261224"
-      imagesrcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
+      href="assets/img/makoma-hero.webp?v=knots-20261225"
+      imagesrcset="assets/img/makoma-hero-760.webp?v=knots-20261225 760w, assets/img/makoma-hero.webp?v=knots-20261225 1100w"
       imagesizes="100vw" fetchpriority="high" />
 <link rel="preload" as="image" type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4)"
-      href="assets/img/makoma-hero-wide.webp?v=pilot-20261224" fetchpriority="high" />
+      href="assets/img/makoma-hero-wide.webp?v=knots-20261225" fetchpriority="high" />
 <script>
   /* set the theme before paint to avoid a flash. DARK is the default — the brand's gold-on-black — for every
      first-time visitor regardless of OS preference; a returning visitor keeps whatever they toggled to. */
@@ -47,7 +47,7 @@
   :root[data-theme="light"] .hero3d--designer .hero3d-sticky::before{ display:none; }
   .hero3d--designer .hero-loader{ bottom:44px; }
   .hero3d--designer .box-close{ display:grid; place-items:center; text-decoration:none; }
-  .hero3d--designer{ --piece-pic:url("/assets/img/colourways/onyx-640.webp?v=pilot-20261224"); }   /* no 3D: until a color is picked */
+  .hero3d--designer{ --piece-pic:url("/assets/img/colourways/onyx-640.webp?v=knots-20261225"); }   /* no 3D: until a color is picked */
   /* the still lies exactly where the live bracelet opens (hero3d.js measureSeat), so the fade between them has no jump */
   @media (max-width:559px), (max-aspect-ratio:1249/1000){
     .hero3d--designer .hero3d-poster{ inset:0; width:100%; height:100%; object-position:50% 50%; }
@@ -114,11 +114,11 @@
          it opens on: change the model or the framing and it must be taken again (tools/web-bracelet/still.mjs). -->
     <picture>
       <source type="image/webp" media="(min-width:560px) and (min-aspect-ratio:5/4)"
-              srcset="assets/img/makoma-hero-wide.webp?v=pilot-20261224" width="1600" height="955" />
+              srcset="assets/img/makoma-hero-wide.webp?v=knots-20261225" width="1600" height="955" />
       <source type="image/webp"
-              srcset="assets/img/makoma-hero-760.webp?v=pilot-20261224 760w, assets/img/makoma-hero.webp?v=pilot-20261224 1100w"
+              srcset="assets/img/makoma-hero-760.webp?v=knots-20261225 760w, assets/img/makoma-hero.webp?v=knots-20261225 1100w"
               sizes="100vw" />
-      <img src="assets/img/makoma-hero.jpg?v=pilot-20261224" class="hero3d-poster" id="heroPoster"
+      <img src="assets/img/makoma-hero.jpg?v=knots-20261225" class="hero3d-poster" id="heroPoster"
            width="1100" height="2390" fetchpriority="high" decoding="async"
            alt="The bracelet in 3D: beads and hub on a braided cord." />
     </picture>
@@ -204,7 +204,7 @@
 <script src="js/design.js?v=catchup-20261224"></script>
 <script src="js/main.js?v=catchup-20261224"></script>
 <script src="js/configurator.js?v=catchup-20261224"></script>
-<script type="module" src="js/hero3d.js?v=customize-20261225"></script>
+<script type="module" src="js/hero3d.js?v=knots-20261225"></script>
 <script>
   /* The 3D script never arrived (an old browser, a dropped download): the designer opens over a picture. When it
      did arrive and the 3D cannot load, hero3d.js does the same by itself. */
@@ -215,7 +215,7 @@
     document.getElementById("heroLoader").style.display = "none";
     panel.classList.add("is-open"); panel.setAttribute("aria-hidden", "false");
     if (D) D.subscribe(function (st) {
-      panel.style.setProperty("--piece-pic", 'url("/assets/img/colourways/' + D.shellDef(st.shell).id + '-640.webp?v=pilot-20261224")');
+      panel.style.setProperty("--piece-pic", 'url("/assets/img/colourways/' + D.shellDef(st.shell).id + '-640.webp?v=knots-20261225")');
     });
   });
 </script>
