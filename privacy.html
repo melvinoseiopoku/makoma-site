@@ -62,22 +62,25 @@
 <main id="top" class="policy">
   <div class="wrap policy-wrap">
 <h1>Privacy</h1>
-<p><em>Last updated 24 December 2026.</em></p>
+<p><em>Last updated 26 December 2026.</em></p>
 
 <p>M&rsquo;AKOMA is a bracelet and an app for the people you love, so it touches personal things: who they are, and sometimes your voice. This page says exactly what I collect, why, who else handles it, how long it stays, and how you get it deleted. I do not sell your data and I do not use it for advertising. The app has no ads and no tracking.</p>
 
 <h2>Who is responsible</h2>
-<p>M&rsquo;AKOMA is M&rsquo;AKOMA Technologies LLC, a limited liability company registered in Florida, in the United States, run by me, Melvin Osei Opoku. Questions or requests go to <a href="mailto:hello@makoma.io">hello@makoma.io</a>, and I read every one.</p>
+<p>M&rsquo;AKOMA is M&rsquo;AKOMA Technologies LLC, a limited liability company registered in Florida, in the United States, run by me, Melvin Osei Opoku. Questions or requests go to <a href="mailto:hello@makoma.io">hello@makoma.io</a>.</p>
 
 <h2>The M&rsquo;AKOMA app</h2>
 <p>There is no password. The first time you open the app, it makes an account for you on M&rsquo;AKOMA&rsquo;s server. That account holds:</p>
 <ul>
   <li><strong>A random device ID and a secret,</strong> so the server knows it is your phone and nobody else can send as you.</li>
   <li><strong>The name you type,</strong> so the people you connect with know who a Pulse or an Echo is from.</li>
-  <li><strong>Your mobile number or email address, only if you choose to add one.</strong> It is never sent as it is. Your phone turns it into a code (a SHA-256 hash) and sends only that, so people who already have your number or email can find you. The code is not your number written out, though someone who tried every phone number could match it.</li>
+  <li><strong>Whether people can find you by your sign-in email,</strong> only if you turn that on in Profile. Then people who already have your email address see you in the app. Before version 1.2 you could add a mobile number or an email yourself: your phone sent only a code made from it (a SHA-256 hash). The code is not your number written out, though someone who tried every phone number could match it.</li>
   <li><strong>Your phone&rsquo;s public encryption key,</strong> in newer versions of the app, so what people send you can be sealed for your phone only.</li>
   <li><strong>Your profile code,</strong> a short code you can share so people can connect with you. You can make a new one at any time, and the old one stops working.</li>
 </ul>
+
+<h3>Signing in</h3>
+<p>You can sign in with Apple, Google or a code sent to your email, so your account can move to a new phone. The server then keeps your email address, or the hidden one Apple makes for you, and the ID Apple or Google uses for you. I never see your Apple or Google password. Signing in does not let people find you by your email. That happens only if you choose it.</p>
 
 <h3>Finding people you know</h3>
 <p>Only if you allow it, the app looks at the phone numbers and email addresses in your Contacts, turns each one into the same kind of code, and sends those codes to the server to see who already uses M&rsquo;AKOMA. Names, photos and every other detail stay on your phone. The codes are compared and then dropped; they are not stored. Contacts access is never required: you can share your code instead.</p>
@@ -136,6 +139,7 @@
     <tr><td>Device ID and secret</td><td data-label="Why">To recognise your phone and keep your account yours</td><td data-label="How long">Until you delete your account</td></tr>
     <tr><td>Your name</td><td data-label="Why">So people know who a message is from</td><td data-label="How long">Until you delete your account</td></tr>
     <tr><td>Your phone&rsquo;s public encryption key</td><td data-label="Why">So messages to you can be sealed for your phone only</td><td data-label="How long">Until you delete your account</td></tr>
+    <tr><td>Your sign-in: email address, and the ID Apple or Google uses for you (optional)</td><td data-label="Why">So your account can move to a new phone</td><td data-label="How long">Until you delete your account</td></tr>
     <tr><td>Hashed code of your number or email (optional)</td><td data-label="Why">So people who have your number or email can find you</td><td data-label="How long">Until you delete your account</td></tr>
     <tr><td>Profile code</td><td data-label="Why">So people can connect with you</td><td data-label="How long">Until you make a new one or delete your account</td></tr>
     <tr><td>Your connections</td><td data-label="Why">To deliver Pulses and Echoes to the right people</td><td data-label="How long">Until the connection ends or you delete your account</td></tr>
@@ -157,6 +161,7 @@
 <p>In the app, go to <strong>Profile &rarr; Account &rarr; Delete account</strong>. That deletes:</p>
 <ul>
   <li>your account, your name and the hashed code of your number or email</li>
+  <li>your sign-in (and Apple is told to end it on its side)</li>
   <li>your profile code</li>
   <li>your connections (each person you were connected with is told the connection has ended)</li>
   <li>your place in every group</li>
@@ -196,6 +201,8 @@
 <ul>
   <li><strong>Railway</strong> hosts M&rsquo;AKOMA&rsquo;s app server in the United States.</li>
   <li><strong>Apple</strong> delivers push notifications, and its speech recognition writes out M&rsquo;AKOMA AI questions and voice notes, as described above.</li>
+  <li><strong>Apple or Google</strong> confirms who you are, only when you choose to sign in with them.</li>
+  <li><strong>Resend</strong> sends the email with your sign-in code.</li>
   <li><strong>Anthropic</strong> answers M&rsquo;AKOMA AI questions, only when you ask one, and its Claude tools help me read bracelet checks you send.</li>
   <li><strong>Hugging Face</strong> hosts the voice files the app downloads once.</li>
   <li><strong>Stripe</strong> handles payments and order records.</li>
