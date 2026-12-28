@@ -57,7 +57,7 @@
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){ document.documentElement.setAttribute('data-theme','dark'); } })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=catchup-20261224" />
+<link rel="stylesheet" href="css/style.css?v=soldout-20261228" />
 <script type="importmap">
 {
   "imports": {
@@ -225,7 +225,11 @@
     </div>
     <i class="pre-gap pre-gap--a" aria-hidden="true"></i>
     <i class="pre-gap pre-gap--b" aria-hidden="true"></i>
+    <!-- First batch sold out (2026-12-28). It says "first batch" so nobody takes the next bracelet for sold out.
+         It sits inside the bracelet's ring; the script below hands it the ring's size and place. -->
+    <p class="sold"><span class="sold-what">First batch</span> <span class="sr-only">sold out.</span><span class="sold-gold" aria-hidden="true"><i style="--d:0.35s" data-c="s"></i><i style="--d:0.43s" data-c="o"></i><i style="--d:0.52s" data-c="l"></i><i style="--d:0.60s" data-c="d"></i> <i style="--d:0.69s" data-c="o"></i><i style="--d:0.78s" data-c="u"></i><i style="--d:0.86s" data-c="t"></i><i style="--d:0.95s" data-c="."></i></span></p>
     <div class="pre-bottom">
+      <p class="sold-next"><span>You just missed it.</span> Don’t miss the next one.</p>
       <div class="pre-acts">
         <a class="btn btn-gold pre-cta" href="#join">Join the waitlist</a>
         <a class="btn pre-alt" href="https://buy.stripe.com/00w28q75a1n6fU31Sm83C00" rel="noopener">Support</a>
@@ -241,7 +245,7 @@
      before first paint, and again on resize / rotation. */
   (function () {
     var land = document.getElementById("landing"); if (!land) return;
-    var v = land.querySelector(".pre-bg"), topBox = land.querySelector(".pre-top"), acts = land.querySelector(".pre-acts");
+    var v = land.querySelector(".pre-bg"), topBox = land.querySelector(".pre-top"), acts = land.querySelector(".sold-next") || land.querySelector(".pre-acts");
     if (!v || !topBox || !acts) return;
     var d = v.dataset, vw, vh, fx, fy, fh, zmax;
     /* Pick the cut once, by the screen's shape, and set it before first paint. After the metadata
@@ -264,6 +268,10 @@
       var w = vw * c * z, h = vh * c * z;
       var left = W / 2 - fx * w, top = (gapTop + gapBot) / 2 - fy * h;
       left = Math.min(0, Math.max(W - w, left)); top = Math.min(0, Math.max(H - h, top));
+      land.style.setProperty("--ring", (fh * h).toFixed(1) + "px");              // the bracelet as drawn: its height,
+      land.style.setProperty("--ring-y", (top + fy * h).toFixed(1) + "px");      // and where its centre is: the words sit inside it
+      land.style.backgroundSize = w.toFixed(1) + "px " + h.toFixed(1) + "px";    // reduced motion shows a still in the film's place: same frame, same spot
+      land.style.backgroundPosition = left.toFixed(1) + "px " + top.toFixed(1) + "px";
       [].forEach.call(land.querySelectorAll(".pre-bg"), function (el) {   // the film, and its still if the phone refused it
         el.classList.add("pre-bg--framed");
         el.style.width = w.toFixed(1) + "px"; el.style.height = h.toFixed(1) + "px";

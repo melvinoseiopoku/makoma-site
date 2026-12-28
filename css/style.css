@@ -2738,6 +2738,28 @@ select.q-input{ appearance:none; -webkit-appearance:none; padding-right:36px;
 /* pushed down: the doors sit lower on the landing; the cue under them stays */
 .pre--landing .pre-inner{ padding-bottom:clamp(14px,2.6vh,24px); }
 .pre--landing .pre-cue{ margin-top:clamp(10px,1.8vh,16px); height:26px; }
+/* "First batch sold out." (2026-12-28). The words sit inside the bracelet: the script that frames the film hands
+   over the ring's height (--ring) and centre (--ring-y), so type and film always scale together. The letters light
+   one after another, once, like the beads. Literal colours: the tokens invert in the light theme, this screen does not. */
+.sold{ position:absolute; left:0; right:0; top:calc(var(--ring-y, 44%) - var(--ring, 300px) * .018); transform:translateY(-50%); margin:0; pointer-events:none;
+       color:#f6f0e2; font-weight:600; text-shadow:0 2px 22px rgba(6,6,7,.5); }
+.sold::before{ content:""; position:absolute; z-index:-1; left:50%; top:54%; width:calc(var(--ring, 300px) * 1.24); height:calc(var(--ring, 300px) * .84); transform:translate(-50%,-50%);
+       background:radial-gradient(closest-side, rgba(6,6,7,.76), rgba(6,6,7,.7) 34%, rgba(6,6,7,.5) 54%, rgba(6,6,7,.2) 74%, rgba(6,6,7,.06) 89%, rgba(6,6,7,0)); }
+.sold-what{ display:block; font-size:calc(var(--ring, 300px) * .082); line-height:1.1; letter-spacing:-.028em; margin-bottom:.1em; }
+.sold-gold{ display:block; font-weight:640; font-size:calc(var(--ring, 300px) * .178); line-height:.95; letter-spacing:-.045em; text-shadow:none; white-space:nowrap; }
+.sold-gold i::before{ content:attr(data-c); }   /* drawn, not text: the words are in the page once, for search and screen readers */
+.sold-gold i{ display:inline-block; font-style:normal; padding:0 .03em .1em; margin:0 -.03em -.1em; color:#F2B544; -webkit-text-fill-color:transparent;
+       background:linear-gradient(180deg, #FFD47E 0%, #F2B544 46%, #E6AA3A 100%); -webkit-background-clip:text; background-clip:text;
+       animation:soldLit .9s var(--ease) var(--d) both; }
+@keyframes soldLit{ from{ opacity:.1; } to{ opacity:1; } }
+.sold-next{ position:relative; isolation:isolate; margin:0; text-wrap:balance; font-size:1.08rem; font-weight:500; line-height:1.4; letter-spacing:-.012em; color:#f6f0e2; text-shadow:0 1px 14px rgba(6,6,7,.75); }
+.sold-next::before{ content:""; position:absolute; z-index:-1; left:50%; width:100vw; margin-left:-50vw; top:-84px; bottom:-64px; pointer-events:none;
+       background:linear-gradient(180deg, rgba(6,6,7,0), rgba(6,6,7,.2) 18%, rgba(6,6,7,.62) 38%, rgba(6,6,7,.82) 52%, rgba(6,6,7,.8) 68%, rgba(6,6,7,0)); }
+.sold-next span{ display:block; color:rgba(246,240,226,.7); }
+.sold-next + .pre-acts{ position:relative; margin-top:clamp(12px,1.9vh,18px); }
+@media (max-height:600px){ .sold-next{ font-size:.94rem; } .sold-next span{ display:inline; } }
+@media (min-width:560px){ .sold-next{ font-size:1.2rem; } .sold-next span{ display:inline; } }
+@media (prefers-reduced-motion:reduce){ .sold-gold i{ animation:none; } }
 /* What it does: the feature flight between the landing and the 3D bracelet */
 .feat-fly{ position:relative; background:var(--black); padding:clamp(56px,10vh,96px) 24px clamp(48px,9vh,88px); text-align:center; }
 .feat-fly-wrap{ max-width:520px; margin:0 auto; }
