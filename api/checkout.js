@@ -55,7 +55,7 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8765",
 ];
 const OFFER = "founder-pilot";
-const TERMS_VERSION = "2026-11-20";          // the refunds, shipping and terms pages as published
+const TERMS_VERSION = "2026-12-29";          // the refunds, shipping and terms pages as published
 const HOLD_MINUTES = 30;                     // Stripe's minimum Checkout Session lifetime
 const HOLD_MARGIN_MS = 90 * 1000;            // the store hold outlives the Stripe session slightly
 const SIZES = { small: "Small", medium: "Medium", large: "Large", unsure: "Not sure (message them to measure)" };   // "unsure" added 2026-10-13

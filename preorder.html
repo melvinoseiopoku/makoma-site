@@ -166,7 +166,6 @@
     </script>
     <ul class="ap-chips">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s5.5 5.9 5.5 9.9a5.5 5.5 0 0 1-11 0C6.5 8.9 12 3 12 3z"/><path d="M9.6 13.6a2.6 2.6 0 0 0 2.4 2.1"/></svg>Splash- &amp; dust-resistant</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7"/><circle cx="6.5" cy="17" r="1.7"/><circle cx="17" cy="17" r="1.7"/></svg>Ships in the US</li>
     </ul>
     </div>
 
@@ -349,8 +348,8 @@
       </fieldset>
 
       <fieldset class="q" data-q="stopcountry">
-        <legend class="q-title">This batch ships to US addresses only.</legend>
-        <p class="q-hint">These hand-built batches ship within the US so every one of them can be hand-checked. Join the waitlist and you will hear the moment that changes.</p>
+        <legend class="q-title">We can’t ship there yet.</legend>
+        <p class="q-hint">Join the waitlist and you will hear the moment that changes.</p>
         <div class="q-actions">
           <button type="button" class="btn btn-line" id="qStopCountryBack">Change my answer</button>
           <a href="/#join" class="btn btn-gold">Join the waitlist</a>
@@ -372,7 +371,7 @@
           <p class="q-price-figure" id="qPriceTotal"></p>
           <p class="q-price-detail" id="qPriceLine"></p>
           <p class="q-price-save" id="qPriceSave" hidden></p>
-          <p class="q-price-note" id="qPriceNote">US shipping included.</p>
+          <p class="q-price-note" id="qPriceNote">Shipping included.</p>
         </div>
         <p class="q-hint q-price-terms">Batch 2 ships by 30 November. Splash- and dust-resistant. Full refund any time before it ships.</p>
         <p class="q-price-agree">By paying you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a>, <a href="refunds.html" target="_blank" rel="noopener">Refunds</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> pages.</p>
@@ -393,7 +392,7 @@
   <!-- ============ CHECKOUT (mode: checkout) ============ -->
   <section class="ap-checkout" id="checkout-section" hidden>
     <p class="ap-eyebrow">Checkout</p>
-    <p class="ap-body" id="ppCheckoutLine">Your M&rsquo;AKOMA preorder. The price is shown below before you pay, US shipping included. Secure payment by Stripe.</p>
+    <p class="ap-body" id="ppCheckoutLine">Your M&rsquo;AKOMA preorder. The price is shown below before you pay, shipping included. Secure payment by Stripe.</p>
     <div id="checkout" class="ap-stripe" hidden></div>
     <p class="ap-fine" id="ppStatus" role="status"></p>
   </section>
@@ -614,7 +613,7 @@
         var save = $("#qPriceSave");                       // the discount earns its own line, not a tail on the fine print
         if (total < full) { save.textContent = "You save $" + (full - total) + " at the pair rate"; save.hidden = false; }
         else { save.textContent = ""; save.hidden = true; }
-        $("#qPriceNote").textContent = "US shipping included.";   // no shipping rate or Stripe Tax is set (2026-10-12): the price is the total
+        $("#qPriceNote").textContent = "Shipping included.";   // no shipping rate or Stripe Tax is set (2026-10-12): the price is the total
         $("#mEach").value = String(each); $("#mTotal").value = String(total);
       }
       if (quiet) return;
@@ -912,7 +911,7 @@
     if (P.mode !== "checkout") return;
     if (!P.stripePublishableKey) { console.error("[pilot] mode is checkout but stripePublishableKey is empty: nothing can be sold; the page shows the switching-on notice"); return; }
     var apply = $("#apply"), cta = $(".ap-cta"), section = $("#checkout-section"), pstatus = $("#ppStatus"), done = $("#done");
-    if (P.shipWindow) set("#ppCheckoutLine", "Your M\u2019AKOMA preorder, US shipping included, ships " + P.shipWindow + ". The price is shown below before you pay. Secure payment by Stripe.");
+    if (P.shipWindow) set("#ppCheckoutLine", "Your M\u2019AKOMA preorder, shipping included, ships " + P.shipWindow + ". The price is shown below before you pay. Secure payment by Stripe.");
     var sid = new URLSearchParams(location.search).get("session_id");
     if (sid) {
       /* Never confirm on the URL alone: ask the server what Stripe says about this session.
